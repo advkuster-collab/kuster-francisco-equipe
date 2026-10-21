@@ -1,0 +1,16 @@
+# CADASTRO DO CLIENTE - exemplo ficticio (so para testar o sistema)
+
+Telefone: (49) 99999-0000
+Email: joao.exemplo@email.com
+Estado civil: casado
+Profissao: motorista profissional
+Endereco: Rua Exemplo, 100, Centro, Lages/SC, CEP 88500-000
+Origem: anuncio Meta
+Indicante:
+Data do contrato: 20/10/2026
+
+Reclamada: TRANSPORTES EXEMPLO LTDA
+
+Honorarios entrada: sem entrada
+Honorarios pagamento: sem pagamento previo
+Honorarios exito: 30% sobre o proveito economico

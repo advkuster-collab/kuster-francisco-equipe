@@ -1,0 +1,64 @@
+TRANSCRICAO DA LIGACAO DE FECHAMENTO - CASO FICTICIO (so para testar o sistema)
+Data: 20/10/2026  -  Duracao: 00:21:37
+Participantes: comercial do escritorio e o cliente (motorista)
+
+[00:00] COMERCIAL: Joao, boa tarde! Aqui e do escritorio, tudo certo pra conversar agora?
+[00:06] CLIENTE: Boa tarde, tudo bom. To parado num posto aqui em Lages, pode falar.
+[00:12] COMERCIAL: Otimo. Me conta desde o comeco: onde o senhor trabalhou e por quanto tempo?
+[00:18] CLIENTE: Eu trabalhei na Transportes Exemplo, aqui da regiao mesmo. Entrei em marco de 2020
+e sai agora em marco de 2026. Seis anos redondos.
+[00:31] COMERCIAL: E saiu como? Pediu pra sair ou foi mandado embora?
+[00:35] CLIENTE: Fui mandado embora, sem justa causa. Eles pagaram a rescisao, mas bem pouco.
+[00:43] COMERCIAL: A carteira foi assinada o tempo todo?
+[00:46] CLIENTE: Foi, essa parte eles faziam certo. Assinaram desde o primeiro dia.
+[00:52] COMERCIAL: E o salario, quanto era?
+[00:55] CLIENTE: Na carteira era dois mil e cem. Mas por fora eles mandavam mais uns tres mil por mes,
+no pix, chamavam de diaria. Variava conforme as viagens, mas dava isso por mes, certinho.
+[01:14] COMERCIAL: Esse pix caia na sua conta?
+[01:17] CLIENTE: Caia, na minha conta mesmo. Do CNPJ deles direto pra mim.
+[01:24] COMERCIAL: Bom. Agora me fala da rotina. Como era um dia seu?
+[01:29] CLIENTE: Doutor, era pesado. Eu saia de casa quatro da manha e muitas vezes chegava meia noite,
+uma da manha. Rodava pra Sao Paulo, Campinas, as vezes Ribeirao. Carga geral.
+[01:46] COMERCIAL: Quantos dias por semana?
+[01:49] CLIENTE: Seis. Domingo as vezes tambem, quando a carga era urgente. Eu diria que uns dois
+domingos por mes eu rodava.
+[02:01] COMERCIAL: E quando chegava pra descarregar, como era?
+[02:05] CLIENTE: Ah, isso ai era o pior. Em Sao Paulo tinha deposito que me deixava dois dias parado
+esperando vaga pra descarregar. Dois dias dentro do caminhao, esperando. E nao pagavam nada por isso,
+diziam que era parte do servico.
+[02:24] COMERCIAL: O senhor conseguia parar uma hora pra almocar?
+[02:28] CLIENTE: Que nada. Eu comia dentro da cabine com o caminhao na fila. Parar de verdade,
+uma hora como manda a lei, isso nunca aconteceu.
+[02:40] COMERCIAL: A empresa controlava a jornada de alguma forma?
+[02:44] CLIENTE: Tinha rastreador no caminhao, eles sabiam tudo, onde eu tava, que horas eu ligava
+e desligava o motor. E tinha o diario de bordo que eu preenchia, mas eles mandavam preencher
+sempre com oito horas, independente do que eu rodava.
+[03:04] COMERCIAL: Isso e importante. O senhor tem copia desses diarios?
+[03:09] CLIENTE: Nao, ficava tudo com eles. Mas o rastreador e da empresa, ta la.
+[03:17] COMERCIAL: E o pernoite? Onde o senhor dormia?
+[03:20] CLIENTE: Na cabine, sempre. Seis anos dormindo na cabine.
+[03:27] COMERCIAL: Teve desconto no seu pagamento alguma vez?
+[03:31] CLIENTE: Teve. Quando dava avaria na carga eles descontavam. Uma vez desceu quase mil e
+duzentos reais de uma vez por causa de uma carga que molhou. E multa de transito eles descontavam tudo.
+[03:48] COMERCIAL: O senhor carregava e descarregava tambem?
+[03:52] CLIENTE: Em alguns lugares sim. Tinha cliente que nao tinha ajudante e eu tinha que ajudar,
+senao nao descarregava. Amarracao de carga era sempre eu.
+[04:05] COMERCIAL: Transportava combustivel ou produto inflamavel?
+[04:09] CLIENTE: Nao, carga geral. Mas o caminhao tinha dois tanques, o suplementar.
+[04:18] COMERCIAL: Anotado. E o FGTS, o senhor conseguiu sacar?
+[04:22] CLIENTE: Saquei, mas achei pouco. Nao conferi direito.
+[04:30] COMERCIAL: Tem algum colega que trabalhou com o senhor nesse periodo e que toparia
+contar isso pra Justica?
+[04:36] CLIENTE: Tem dois. O Marcos, que saiu ano passado, e o Vanderlei, que ainda ta la. O Marcos
+com certeza vem, ele saiu brigado.
+[04:50] COMERCIAL: Perfeito. O senhor ja procurou outro advogado por causa disso?
+[04:54] CLIENTE: Nao, o senhor e o primeiro. Vi o anuncio de voces.
+[05:02] COMERCIAL: Entao e o seguinte: pelo que o senhor me contou, tem bastante coisa pra cobrar.
+Hora extra, esse tempo de espera que eles nao pagavam, o intervalo que o senhor nunca teve, o valor
+que vinha por fora e que devia estar na carteira, e os descontos que eles fizeram. Nos trabalhamos
+sem o senhor pagar nada agora: a gente so recebe se ganhar.
+[05:30] CLIENTE: Ah, assim ta bom. Pode fazer.
+[05:35] COMERCIAL: Vou te mandar o contrato e a procuracao no WhatsApp pra assinar pelo celular.
+E vou te mandar a lista de documentos. O mais importante: extrato da conta onde caia o pix,
+holerites, carteira de trabalho e o extrato do FGTS.
+[05:52] CLIENTE: Fechado. Mando hoje a noite quando chegar em casa.
