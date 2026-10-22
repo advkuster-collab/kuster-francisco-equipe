@@ -80,8 +80,66 @@ mandar para a pessoa errada.
 - Varredura do DJEN com prazos da Justiça do Trabalho (recurso ordinário 8 dias, embargos 5).
 - Cobrança de honorários, inadimplência e fechamento pelo Asaas.
 - Instalador para Windows e agendador das rotinas.
+- **Google Drive integrado** (21/10/2026): as pastas dos clientes do sistema ficam em
+  `G:\Meu Drive\KF - ESCRITÓRIO\3. TRABALHISTA\004. SISTEMA - MOTORISTAS` (conta
+  drivekusterfrancisco@gmail.com, pelo Google Drive para computador). Em cada máquina nova:
+  instalar o Drive para computador, entrar nessa conta e copiar a linha `PASTA_CLIENTES_RAIZ` do
+  `config/.env.example` para o `config/.env`.
 
-## 7. Combinado da reunião de 07/10 que ainda não virou código
+## 7. Produto novo: quitação de financiamento imobiliário (21/10/2026)
+
+A IA atende o lead no WhatsApp do produto, **(47) 3533-5141**. Ela pré-qualifica nas quatro teses
+(seguro habitacional MIP, revisional, FGTS/quitação antecipada, FCVS/SFH) e marca a reunião online
+pelo Google Meet na **agenda do e-mail do escritório (advkusterfrancisco@gmail.com)**, com a
+**Fernanda Hammer** (closer) convidada no evento. Urgência (leilão, despejo)
+e pedido de falar com uma pessoa vão direto para a Fernanda. Se ela responder pelo celular do
+produto, a IA para de responder aquele lead.
+
+`python IMOBILIARIO/main.py pendencias` mostra o que ainda trava. Hoje falta:
+
+| O que falta | Quem | Onde |
+|---|---|---|
+| Instância D-API do número (47) 3533-5141 (o número precisa ter WhatsApp Business) | escritório | `DAPI_IMOBILIARIO_SESSION/TOKEN` no `.env` |
+| E-mail Google da Fernanda (e o WhatsApp pessoal dela, para o aviso no celular) | Fernanda | `config/imobiliario.py` → `CLOSER` |
+| Horários em que ela atende e duração da reunião (hoje: seg a sex, 9h-12h e 14h-18h, 30 min) | Fernanda | `config/imobiliario.py` → `REUNIAO`, depois `confirmado: True` |
+| A primeira reunião é gratuita? | Dr. Álvaro | `REUNIAO['gratuita']` |
+| Autorizar o Google Agenda **com a conta do escritório, advkusterfrancisco@gmail.com** (`python INTEGRACOES/google_agenda.py autorizar`). Usa o mesmo cliente OAuth do Gmail, copiado como `config/credentials_agenda.json` | Dr. Álvaro + TI | máquina do servidor |
+| **Servidor ligado 24h com endereço público HTTPS** (a VPS do item 3, ou um túnel da Cloudflare). Sem ele a D-API não tem para onde mandar as mensagens | TI (Gabriel) | `servidor --enviar` + `webhook https://...` |
+| Revisar as perguntas de cada tese (`TESES`) e as situações urgentes (`URGENCIAS`) | Dr. Álvaro | `config/imobiliario.py` |
+
+Ordem para ligar:
+1. `simular --exemplo` e `simular` (com a chave da Anthropic): ver como a IA conversa e ajustar o tom.
+2. `servidor` **sem** `--enviar` (modo sombra): recebe lead de verdade, mas a resposta fica só em
+   `SAIDA/imobiliario/sombra.log`. Nessa fase a Fernanda atende manualmente e compara.
+3. `servidor --enviar`: atendimento automático. Acompanhar por `painel` e `conversa <telefone>`.
+
+## 8. Produto novo: gestante (21/10/2026)
+
+A IA atende a lead do anúncio no WhatsApp do produto, qualifica (pediu demissão sem o sindicato,
+foi dispensada grávida, fim de experiência grávida), apresenta a condição de honorários aprovada,
+coleta os dados, manda o link do **Autentique** (procuração + CH no mesmo documento, como nos
+caminhoneiros), confirma a assinatura, cria a pasta da cliente no Drive e cobra os documentos.
+Com os obrigatórios na pasta, a lead vai para **FAZER INICIAL** e a Ana recebe o aviso (POP 3).
+O ADVBOX continua só depois do protocolo: `GESTANTE/main.py protocolado <tel> <número> --enviar`.
+O fluxo inteiro está desenhado em `docs/GESTANTE.md` e no Drive (19. DIGITAL > 004 - Campanha gestantes).
+
+`python GESTANTE/main.py pendencias` mostra o que ainda trava. Hoje falta:
+
+| O que falta | Quem | Onde |
+|---|---|---|
+| Número do WhatsApp do produto + instância D-API dele | Dr. Álvaro | `PRODUTO["whatsapp"]` e `DAPI_GESTANTE_*` no `.env` |
+| % de honorários de êxito (caminhoneiros: 30% sobre o bruto) | Dr. Álvaro | `config/gestante.py` → `HONORARIOS` |
+| Confirmar a Dra. Bruna como outorgada do produto | Dr. Álvaro | `ADVOGADA` |
+| Aprovar os textos que a IA usa para explicar a lei | Dr. Álvaro / Dra. Bruna | `EXPLICACAO` |
+| "Se não houver caso, não cobra nada"? | Dr. Álvaro | `FECHAMENTO["sem_caso_sem_custo"]` |
+| Token do Autentique, pasta "PROC - GESTANTES" criada e webhook cadastrado | escritório | `AUTENTIQUE_*` no `.env` |
+| Origem "DIG TRAB - GESTANTE" criada no ADVBOX | Ana | ADVBOX → Configurações |
+| Endpoint do CRM para mover o card sozinho (contrato em `GESTANTE/crm.py`) | Gabriel | `CRM_WEBHOOK_URL` |
+| Servidor 24h com HTTPS (o mesmo do imobiliário serve, porta 8081) | Gabriel | `servidor --enviar` + `webhook https://...` |
+
+Ordem para ligar: `simular --exemplo --honorarios 30` → `servidor` (sombra) → `servidor --enviar`.
+
+## 9. Combinado da reunião de 07/10 que ainda não virou código
 
 - **Resumo diário do ADVBOX** para a sócia (tarefas do dia, contas a pagar e a receber) - bônus
   prometido. Falta o token do ADVBOX para montar.

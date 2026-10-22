@@ -9,6 +9,12 @@ O escritorio contrata a propria instancia (cerca de R$ 90/mes) e coloca no confi
 Nada e enviado sem essas duas variaveis preenchidas: as funcoes devolvem
 (False, {'erro': 'D-API nao configurada'}) e quem chamou avisa na tela.
 
+Produto com numero proprio (ex.: quitacao de financiamento imobiliario) usa outra
+instancia, escolhida pelo parametro conta='IMOBILIARIO':
+
+    DAPI_IMOBILIARIO_SESSION=...
+    DAPI_IMOBILIARIO_TOKEN=...
+
 Uso:
     from dapi_whatsapp import enviar_texto, enviar_documento
     ok, resp = enviar_texto('47988068764', 'Bom dia!')
@@ -39,16 +45,26 @@ MIME = {
 
 # ------------------------------------------------------------------ credenciais
 
-def _cred():
-    sessao = (os.getenv('DAPI_SESSION') or '').strip()
-    token = (os.getenv('DAPI_TOKEN') or '').strip()
+def _prefixo(conta=''):
+    return f'DAPI_{conta.upper()}_' if conta else 'DAPI_'
+
+
+def _cred(conta=''):
+    p = _prefixo(conta)
+    sessao = (os.getenv(p + 'SESSION') or '').strip()
+    token = (os.getenv(p + 'TOKEN') or '').strip()
     if not sessao or not token or 'AQUI' in (sessao + token).upper():
         return '', ''
     return sessao, token
 
 
-def configurada():
-    return all(_cred())
+def configurada(conta=''):
+    return all(_cred(conta))
+
+
+def _sem_cred(conta=''):
+    p = _prefixo(conta)
+    return {'erro': f'D-API nao configurada ({p}SESSION/{p}TOKEN no config/.env)'}
 
 
 # ------------------------------------------------------------------ destino
@@ -72,11 +88,12 @@ def destino(telefone):
 
 # ------------------------------------------------------------------ http
 
-def _post(caminho, corpo, timeout=TIMEOUT):
-    sessao, token = _cred()
+def _post(caminho, corpo, timeout=TIMEOUT, conta='', com_sessao=True):
+    sessao, token = _cred(conta)
     if not sessao:
-        return False, {'erro': 'D-API nao configurada (DAPI_SESSION/DAPI_TOKEN no config/.env)'}, 0
-    corpo = dict(corpo, sessionId=sessao)
+        return False, _sem_cred(conta), 0
+    if com_sessao:
+        corpo = dict(corpo, sessionId=sessao)
     try:
         r = requests.post(f'{BASE}/{caminho}', json=corpo, timeout=timeout,
                           headers={'Authorization': token, 'Content-Type': 'application/json'})
@@ -107,14 +124,67 @@ def _como_url(conteudo, nome='arquivo', ext=''):
 
 # ------------------------------------------------------------------ envio
 
-def enviar_texto(telefone, texto):
+def enviar_texto(telefone, texto, conta=''):
     if not str(texto or '').strip():
         return False, {'erro': 'texto vazio'}
     d = destino(telefone)
     if not d:
         return False, {'erro': 'telefone vazio ou invalido'}
-    ok, j, st = _post('messages/send/text', {'to': d, 'text': str(texto)})
+    ok, j, st = _post('messages/send/text', {'to': d, 'text': str(texto)}, conta=conta)
     return (ok, j) if ok else (False, dict(j, http_status=st))
+
+
+def digitando(telefone, segundos=4, conta=''):
+    """Mostra 'digitando...' para o contato. Falha aqui nao importa: so devolve ok."""
+    d = destino(telefone)
+    if not d:
+        return False
+    ok, _, _ = _post('chats/presence', {'to': d, 'presence': 'typing', 'durationMs': int(segundos * 1000),
+                                        'async': True}, timeout=10, conta=conta)
+    return ok
+
+
+def configurar_webhook(url, conta=''):
+    """Aponta a sessao para a URL que recebe as mensagens (messages.received)."""
+    sessao, _ = _cred(conta)
+    if not sessao:
+        return False, _sem_cred(conta)
+    ok, j, st = _post(f'sessions/{sessao}/webhook', {'webhookUrl': url}, conta=conta, com_sessao=False)
+    return (ok, j) if ok else (False, dict(j, http_status=st))
+
+
+# ------------------------------------------------------------------ recebimento (webhook)
+
+def ler_evento(evento):
+    """
+    Normaliza o webhook messages.received da D-API. Devolve None se nao for mensagem
+    de contato para tratar (outro evento, grupo, status). Campos:
+    telefone, nome, tipo, texto, media_url, id, de_mim, do_anuncio, sessao.
+    """
+    if not isinstance(evento, dict) or evento.get('event') != 'messages.received':
+        return None
+    d = evento.get('data') or {}
+    if d.get('is_group'):
+        return None
+    de_mim = bool(d.get('fromMe'))
+    # mensagem que a equipe mandou pelo celular: o contato e o destinatario
+    contato = (d.get('to') if de_mim else d.get('from')) or {}
+    jid = str(contato.get('jid') or '')
+    if not jid or jid.endswith(('@g.us', '@broadcast', '@newsletter')):
+        return None
+    # [CONFERIR] nome exato do campo de lead de anuncio no context_info da D-API (so informativo)
+    ctx = d.get('context_info') or {}
+    return {
+        'sessao': evento.get('sessionId') or '',
+        'id': d.get('id') or '',
+        'telefone': re.sub(r'\D', '', jid.split('@')[0]),
+        'nome': d.get('from_name') or contato.get('name') or '',
+        'tipo': d.get('type') or 'text',
+        'texto': str(d.get('message') or ''),
+        'media_url': d.get('media_url') or '',
+        'de_mim': de_mim,
+        'do_anuncio': bool(ctx.get('externalAdReply') or ctx.get('external_ad_reply') or ctx.get('ad')),
+    }
 
 
 def enviar_documento(telefone, documento, nome_arquivo='arquivo.pdf', legenda=''):
@@ -148,10 +218,10 @@ def enviar_imagem(telefone, imagem, legenda=''):
     return (ok, j) if ok else (False, dict(j, http_status=st))
 
 
-def status_sessao():
-    sessao, token = _cred()
+def status_sessao(conta=''):
+    sessao, token = _cred(conta)
     if not sessao:
-        return False, {'erro': 'D-API nao configurada (DAPI_SESSION/DAPI_TOKEN no config/.env)'}
+        return False, _sem_cred(conta)
     try:
         r = requests.get(f'{BASE}/sessions/{sessao}/status', timeout=20,
                          headers={'Authorization': token})

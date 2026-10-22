@@ -80,7 +80,13 @@ def carregar_settings(force=False):
     if not force and _settings_cache and (time.time() - _settings_timestamp) < CACHE_TTL:
         return _settings_cache
     print('  Carregando settings ADVBOX...')
-    data = _request('GET', '/settings')
+    data = _request('GET', '/settings') or {}
+    # A API devolve 'lawsuit_types' e agrupa banks/categories/cost_centers/departments
+    # dentro de 'financial'; o resto do modulo le tudo na raiz como 'type_lawsuits'
+    if 'lawsuit_types' in data and 'type_lawsuits' not in data:
+        data['type_lawsuits'] = data['lawsuit_types']
+    for chave, itens in (data.get('financial') or {}).items():
+        data.setdefault(chave, itens)
     _settings_cache = data
     _settings_timestamp = time.time()
     return data
@@ -266,7 +272,7 @@ def cadastrar_processo(cliente_id, dados_processo, user_id=None):
         tipo_id = tipos[0]['id'] if tipos else None
 
     stage_id = None
-    for nome_fase in (os.getenv('ADVBOX_FASE_INICIAL'), 'ONBOARD', 'CONTRAT', 'NEGOC'):
+    for nome_fase in (dados_processo.get('fase_advbox'), os.getenv('ADVBOX_FASE_INICIAL'), 'ONBOARD', 'CONTRAT', 'NEGOC'):
         if nome_fase:
             stage_id = buscar_id_por_nome('stages', nome_fase)
             if stage_id:
@@ -485,7 +491,7 @@ def resumo_financeiro(competencia=None, data_inicio=None, data_fim=None):
 # ============================================================
 
 def criar_publicacao(lawsuit_id, task_id, guest_ids, comments='',
-                     from_id=None, date_deadline=None, urgent=False):
+                     from_id=None, date_deadline=None, urgent=False, start_date=None):
     """
     Cria publicação/tarefa no ADVBOX vinculada a um processo.
 
@@ -499,7 +505,7 @@ def criar_publicacao(lawsuit_id, task_id, guest_ids, comments='',
         from_id = os.getenv('ADVBOX_USER_RESPONSAVEL', '')
     payload = {
         'lawsuits_id': str(lawsuit_id),
-        'start_date': time.strftime('%Y-%m-%d'),
+        'start_date': start_date or time.strftime('%Y-%m-%d'),
         'from': str(from_id),
         'guests': guest_ids if isinstance(guest_ids, list) else [guest_ids],
         'tasks_id': str(task_id),

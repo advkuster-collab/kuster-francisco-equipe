@@ -11,6 +11,9 @@ logs/
 *.pdf
 !docs/*.pdf
 
+# Skills do escritorio (modelos com timbre e residuos de caso real) - so na maquina local
+.claude/skills/*/
+
 # Gravacoes e transcricoes de ligacao (tem dado pessoal)
 *.mp3
 *.ogg
@@ -21,6 +24,7 @@ logs/
 __pycache__/
 *.pyc
 .venv/
+.venv-transcricao/
 venv/
 
 # Temporarios

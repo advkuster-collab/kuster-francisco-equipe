@@ -8,6 +8,7 @@ RAIZ/TRABALHISTA/NOME DO CLIENTE/
     12 PROTOCOLOS/             comprovantes de protocolo
 
 A raiz vem de PASTA_CLIENTES_RAIZ no config/.env de CADA maquina:
+    Drive:   G:\\Meu Drive\\KF - ESCRITÓRIO\\3. TRABALHISTA\\004. SISTEMA - MOTORISTAS  (padrao do escritorio)
     Windows: Z:\\CLIENTES  ou  \\\\SERVIDOR\\CLIENTES
     Mac:     /Volumes/CLIENTES  (depois de conectar em smb://SERVIDOR/CLIENTES pelo Finder)
 O caso.json grava os caminhos relativos a pasta do cliente (NUCLEO/caminhos.py), entao o mesmo caso

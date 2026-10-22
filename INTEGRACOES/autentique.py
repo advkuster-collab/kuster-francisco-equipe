@@ -1,0 +1,192 @@
+"""
+Autentique - assinatura eletronica (API GraphQL v2, https://docs.autentique.com.br/api).
+
+No config/.env:
+
+    AUTENTIQUE_TOKEN=...              painel.autentique.com.br/perfil/api
+    AUTENTIQUE_SANDBOX=1              documentos de teste (nao consomem credito); 0 em producao
+    AUTENTIQUE_WEBHOOK_SEGREDO=...    segredo do webhook cadastrado no painel de desenvolvedor
+    AUTENTIQUE_PASTA_GESTANTE=...     id da pasta "PROC - GESTANTES" (ver `pastas` abaixo)
+
+Sem AUTENTIQUE_TOKEN nada e criado: as funcoes levantam RuntimeError e quem chamou avisa.
+
+Uso:
+    from autentique import criar_documento, buscar_documento
+    doc = criar_documento('PROCURAÇÃO MARIA DA SILVA', 'proc.pdf', 'MARIA DA SILVA', '5547999999999')
+    doc['link']    -> link curto de assinatura da cliente
+
+Teste rapido:
+    python INTEGRACOES/autentique.py pastas
+    python INTEGRACOES/autentique.py documento <id>
+"""
+import hashlib
+import hmac
+import json
+import os
+import sys
+
+import requests
+
+BASE = 'https://api.autentique.com.br/v2/graphql'
+TIMEOUT = 60
+
+
+def _token():
+    t = (os.getenv('AUTENTIQUE_TOKEN') or '').strip()
+    return '' if not t or 'AQUI' in t.upper() else t
+
+
+def configurado():
+    return bool(_token())
+
+
+def sandbox():
+    return (os.getenv('AUTENTIQUE_SANDBOX') or '1').strip() not in ('0', 'false', 'False', '')
+
+
+def _gql(query, variables=None, arquivo=None):
+    token = _token()
+    if not token:
+        raise RuntimeError('Autentique nao configurado (AUTENTIQUE_TOKEN no config/.env)')
+    headers = {'Authorization': f'Bearer {token}'}
+    try:
+        if arquivo:
+            # GraphQL multipart request: o arquivo entra em variables.file
+            operacoes = {'query': query, 'variables': dict(variables or {}, file=None)}
+            with open(arquivo, 'rb') as f:
+                r = requests.post(BASE, headers=headers, timeout=TIMEOUT, data={
+                    'operations': json.dumps(operacoes), 'map': json.dumps({'file': ['variables.file']}),
+                }, files={'file': (os.path.basename(arquivo), f, 'application/pdf')})
+        else:
+            r = requests.post(BASE, headers=headers, timeout=TIMEOUT,
+                              json={'query': query, 'variables': variables or {}})
+    except requests.RequestException as e:
+        raise RuntimeError(f'Autentique fora do ar: {type(e).__name__}: {e}') from e
+    try:
+        j = r.json()
+    except ValueError:
+        raise RuntimeError(f'Autentique HTTP {r.status_code}: {r.text[:300]}')
+    if j.get('errors'):
+        raise RuntimeError('Autentique: ' + '; '.join(str(e.get('message')) for e in j['errors']))
+    return j.get('data') or {}
+
+
+CRIAR = """
+mutation Criar($document: DocumentInput!, $signers: [SignerInput!]!, $file: Upload!,
+               $folder_id: UUID, $sandbox: Boolean) {
+  createDocument(document: $document, signers: $signers, file: $file,
+                 folder_id: $folder_id, sandbox: $sandbox) {
+    id name created_at
+    signatures { public_id name action { name } link { short_link } }
+  }
+}"""
+
+
+def criar_documento(nome, pdf, signatario, telefone='', pasta_id='', mensagem='', entrega_whatsapp=False):
+    """
+    Cria o documento com UM signatario (a cliente). Devolve
+    {'id', 'nome', 'link', 'public_id', 'sandbox'}.
+
+    entrega_whatsapp=False: signatario so por nome; o link volta aqui e o sistema manda na
+    conversa. True: o proprio Autentique manda a mensagem dele no WhatsApp do telefone.
+    """
+    signer = {'name': signatario, 'action': 'SIGN'}
+    if entrega_whatsapp:
+        d = ''.join(c for c in str(telefone) if c.isdigit())
+        signer = {'phone': '+' + (d if d.startswith('55') else '55' + d),
+                  'delivery_method': 'DELIVERY_METHOD_WHATSAPP', 'action': 'SIGN'}
+    documento = {'name': nome, 'refusable': True, 'new_signature_style': True}
+    if mensagem:
+        documento['message'] = mensagem
+    variaveis = {'document': documento, 'signers': [signer], 'sandbox': sandbox()}
+    if pasta_id:
+        variaveis['folder_id'] = pasta_id
+    d = _gql(CRIAR, variaveis, arquivo=pdf)['createDocument']
+    assinatura = next((s for s in d.get('signatures') or [] if (s.get('action') or {}).get('name') == 'SIGN'),
+                      (d.get('signatures') or [{}])[0])
+    return {'id': d['id'], 'nome': d.get('name'), 'public_id': assinatura.get('public_id'),
+            'link': (assinatura.get('link') or {}).get('short_link') or '', 'sandbox': variaveis['sandbox']}
+
+
+BUSCAR = """
+query Doc($id: UUID!) {
+  document(id: $id) {
+    id name
+    files { original signed }
+    signatures { public_id name action { name } signed { created_at } rejected { created_at reason } }
+  }
+}"""
+
+
+def buscar_documento(doc_id):
+    return _gql(BUSCAR, {'id': doc_id}).get('document') or {}
+
+
+def situacao(doc_id):
+    """'ASSINADO', 'RECUSADO' ou 'PENDENTE' (so a assinatura de acao SIGN conta)."""
+    doc = buscar_documento(doc_id)
+    for s in doc.get('signatures') or []:
+        if (s.get('action') or {}).get('name') != 'SIGN':
+            continue
+        if s.get('rejected'):
+            return 'RECUSADO', doc
+        if not s.get('signed'):
+            return 'PENDENTE', doc
+    return ('ASSINADO' if doc.get('signatures') else 'PENDENTE'), doc
+
+
+def baixar_assinado(doc_id, destino):
+    """Salva o PDF assinado em `destino`. Devolve o caminho ou ''."""
+    url = ((buscar_documento(doc_id).get('files') or {}).get('signed') or '')
+    if not url:
+        return ''
+    r = requests.get(url, timeout=120, headers={'Authorization': f'Bearer {_token()}'})
+    if not r.ok or not r.content:
+        return ''
+    os.makedirs(os.path.dirname(destino), exist_ok=True)
+    with open(destino, 'wb') as f:
+        f.write(r.content)
+    return destino
+
+
+def pastas():
+    d = _gql('query { folders(limit: 60, page: 1) { data { id name } } }')
+    return (d.get('folders') or {}).get('data') or []
+
+
+# ------------------------------------------------------------------ webhook
+
+def webhook_valido(corpo_bruto, assinatura):
+    """Confere o header X-Autentique-Signature (HMAC-SHA256 do corpo com o segredo)."""
+    segredo = (os.getenv('AUTENTIQUE_WEBHOOK_SEGREDO') or '').encode()
+    if not segredo or not assinatura:
+        return False
+    esperado = hmac.new(segredo, corpo_bruto, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(esperado, str(assinatura).strip().lower())
+
+
+def ler_evento(evento):
+    """{'tipo', 'documento_id'} de um evento de webhook, ou None."""
+    ev = (evento or {}).get('event') or {}
+    obj = (ev.get('data') or {}).get('object') or {}
+    tipo = ev.get('type') or ''
+    if not tipo:
+        return None
+    doc_id = obj.get('id') if tipo.startswith('document.') else (obj.get('document') or obj.get('document_id'))
+    if isinstance(doc_id, dict):
+        doc_id = doc_id.get('id')
+    return {'tipo': tipo, 'documento_id': doc_id or ''}
+
+
+if __name__ == '__main__':
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'NUCLEO'))
+    import ambiente  # noqa: F401  (carrega o .env)
+
+    comando = sys.argv[1] if len(sys.argv) > 1 else ''
+    if comando == 'pastas':
+        for p in pastas():
+            print(f"{p['id']}  {p['name']}")
+    elif comando == 'documento' and len(sys.argv) > 2:
+        print(json.dumps(situacao(sys.argv[2]), ensure_ascii=False, indent=2))
+    else:
+        print(__doc__)

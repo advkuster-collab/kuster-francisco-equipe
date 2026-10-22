@@ -23,13 +23,28 @@ import ambiente  # noqa: E402,F401
 MODELO_LOCAL = os.getenv('WHISPER_MODELO', 'small')
 
 
+def _decodificar_ffmpeg(caminho):
+    """Audio de qualquer arquivo (inclusive video) em 16 kHz mono, pelo ffmpeg.
+    Evita depender do decodificador do pacote av, que quebra entre versoes."""
+    import shutil
+    import subprocess
+    if not shutil.which('ffmpeg'):
+        return caminho
+    import numpy as np
+    bruto = subprocess.run(
+        ['ffmpeg', '-nostdin', '-loglevel', 'error', '-i', caminho,
+         '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'],
+        capture_output=True, check=True).stdout
+    return np.frombuffer(bruto, dtype=np.float32)
+
+
 def _local(caminho):
     try:
         from faster_whisper import WhisperModel
     except ImportError:
         return None
     modelo = WhisperModel(MODELO_LOCAL, device='cpu', compute_type='int8')
-    segmentos, _ = modelo.transcribe(caminho, language='pt', vad_filter=True)
+    segmentos, _ = modelo.transcribe(_decodificar_ffmpeg(caminho), language='pt', vad_filter=True)
     linhas = []
     for s in segmentos:
         minuto = int(s.start // 60)
