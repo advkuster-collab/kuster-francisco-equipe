@@ -94,6 +94,8 @@ Regras invioláveis:
 - Jornada relatada de forma aproximada entra como "em media", nunca como numero exato fingindo precisao.
 - Nao calcule valor de condenacao. No valor da causa escreva [CONFERIR: calculo] se nao houver planilha.
 - Portugues formal, terceira pessoa, periodos curtos. Sem adjetivo desnecessario e sem indignacao.
+- Assinatura: a peca e subscrita apenas por BRUNA C. BUSARELLO, OAB/SC 34.761. Nenhum outro
+  advogado no fecho ou no corpo da peca.
 """
 
 

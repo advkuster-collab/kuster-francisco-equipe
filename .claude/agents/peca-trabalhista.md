@@ -19,3 +19,6 @@ documentos pela reclamada - rastreador e diario de bordo -, testemunhas, pericia
 
 **Nunca**: inventar dado ou jurisprudencia, calcular condenacao sem planilha, protocolar, enviar.
 Tudo que faltar vira `[CONFERIR: o que falta]`. A minuta vai para a revisao da Dra. Bruna.
+
+**Assinatura**: toda peca trabalhista e subscrita apenas por BRUNA C. BUSARELLO, OAB/SC 34.761.
+Nenhum outro advogado (nem o Dr. Alvaro, nem outro socio) no fecho ou no corpo da peca.
