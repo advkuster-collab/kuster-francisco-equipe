@@ -68,8 +68,8 @@ CLIENTES/        pastas dos clientes (não versionado)
 
 ## Primeiros passos na máquina do escritório
 ```
-git clone https://github.com/pabadvogados-hub/kuster-francisco-advocacia.git
-cd kuster-francisco-advocacia
+git clone https://github.com/advkuster-collab/kuster-francisco-equipe.git
+cd kuster-francisco-equipe
 deploy\instalar_windows.bat
 copy config\.env.example config\.env     (e preencher)
 python CONTRATACAO/main.py exemplo        (teste com caso fictício)

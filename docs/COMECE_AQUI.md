@@ -8,8 +8,8 @@ Guia da equipe. Não precisa saber programar: é copiar o comando e apertar Ente
    **Marcar a caixinha "Add Python to PATH"** na primeira tela.
 2. Baixar o sistema:
    ```
-   git clone https://github.com/pabadvogados-hub/kuster-francisco-advocacia.git
-   cd kuster-francisco-advocacia
+   git clone https://github.com/advkuster-collab/kuster-francisco-equipe.git
+   cd kuster-francisco-equipe
    ```
 3. Rodar o instalador (clique duplo serve):
    ```
