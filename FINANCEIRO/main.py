@@ -8,6 +8,10 @@ FINANCEIRO - Küster & Francisco Advocacia
   Inadimplencia (vencidas por cliente, XLSX):
     python FINANCEIRO/main.py inadimplencia
 
+  Inadimplentes da semana anterior (ADVBOX, uma tarefa por card; agendado seg a sex 11h):
+    python FINANCEIRO/main.py inadimplencia-semanal                  (so previa)
+    python FINANCEIRO/main.py inadimplencia-semanal --criar-tarefas  (cria no ADVBOX)
+
   Fechamento mensal (Asaas x ADVBOX, conciliacao, analise, XLSX + resumo DOCX):
     python FINANCEIRO/main.py fechamento 09/2026
     python FINANCEIRO/main.py fechamento               (mes anterior; agendado no dia 5)
@@ -47,6 +51,9 @@ def main():
     cb = sub.add_parser('cobranca', parents=[comum], help='regua de cobranca dos honorarios')
     cb.add_argument('--enviar', action='store_true', help='envia pelo WhatsApp (D-API)')
     sub.add_parser('inadimplencia', parents=[comum], help='vencidas por cliente (XLSX)')
+    isem = sub.add_parser('inadimplencia-semanal', parents=[comum], help='inadimplentes da semana anterior (1 tarefa por card)')
+    isem.add_argument('--criar-tarefas', action='store_true', help='cria as tarefas no ADVBOX (sem a flag, so previa)')
+    isem.add_argument('--agendado', action='store_true', help='so roda no primeiro dia util da semana, uma vez')
     fe = sub.add_parser('fechamento', parents=[comum], help='fechamento mensal')
     fe.add_argument('competencia', nargs='?', help='MM/AAAA (padrao: mes anterior)')
     sub.add_parser('honorarios-novos', parents=[comum], help='contratos sem cobranca no Asaas')
@@ -58,6 +65,10 @@ def main():
     elif args.cmd == 'inadimplencia':
         import inadimplencia
         inadimplencia.executar(exemplo=args.exemplo, saida=args.saida)
+    elif args.cmd == 'inadimplencia-semanal':
+        import inadimplencia_semanal
+        inadimplencia_semanal.executar(exemplo=args.exemplo, saida=args.saida,
+                                       criar=args.criar_tarefas, agendado=args.agendado)
     elif args.cmd == 'fechamento':
         import fechamento
         fechamento.executar(args.competencia, exemplo=args.exemplo, saida=args.saida)

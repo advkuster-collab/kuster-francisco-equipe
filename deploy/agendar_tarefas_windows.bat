@@ -44,12 +44,17 @@ REM            NOME NO AGENDADOR                          FREQ     DIAS         
 call :tarefa "Contratacao - acompanhar 09h"               DAILY    ""                    09:00  contratacao_acompanhar           "CONTRATACAO\main.py acompanhar --enviar"
 call :tarefa "Contratacao - acompanhar 13h"               DAILY    ""                    13:00  contratacao_acompanhar           "CONTRATACAO\main.py acompanhar --enviar"
 call :tarefa "Contratacao - acompanhar 17h"               DAILY    ""                    17:00  contratacao_acompanhar           "CONTRATACAO\main.py acompanhar --enviar"
+REM seg a sex, de 15 em 15 min das 08h as 19h: documento assinado no Autentique vira tarefa para o Dr. Alvaro
+call :tarefa "Contratacao - assinaturas Autentique"       WEEKLY   "MON,TUE,WED,THU,FRI" 08:00  contratacao_assinaturas          "CONTRATACAO\main.py assinaturas --criar-tarefas" "/RI 15 /DU 11:00"
 call :tarefa "Controladoria - varredura"                  DAILY    ""                    07:30  controladoria_varredura          "CONTROLADORIA\main.py varredura --dias 3"
 call :tarefa "Comercial - conferencia da manha"             WEEKLY   "MON,TUE,WED,THU,FRI" 08:00  comercial_painel                 "COMERCIAL\main.py painel"
 call :tarefa "Controladoria - relatorio clientes dia 01"  MONTHLY  "1"                   08:00  controladoria_relatorio_clientes "CONTROLADORIA\main.py relatorio-clientes --dias 15"
 call :tarefa "Controladoria - relatorio clientes dia 16"  MONTHLY  "16"                  08:00  controladoria_relatorio_clientes "CONTROLADORIA\main.py relatorio-clientes --dias 15"
 call :tarefa "Financeiro - cobranca honorarios"           WEEKLY   "MON,TUE,WED,THU,FRI" 10:00  financeiro_cobranca              "FINANCEIRO\main.py cobranca --enviar"
-call :tarefa "Financeiro - inadimplencia"                 WEEKLY   "MON"                 08:00  financeiro_inadimplencia         "FINANCEIRO\main.py inadimplencia"
+REM DESATIVADA (sem Asaas por enquanto): reativar se o escritorio adquirir o Asaas
+REM call :tarefa "Financeiro - inadimplencia"                 WEEKLY   "MON"                 08:00  financeiro_inadimplencia         "FINANCEIRO\main.py inadimplencia"
+REM seg a sex 11h: o script so age no 1o dia util da semana (feriado na segunda -> terca), uma vez
+call :tarefa "Financeiro - inadimplentes semana (ADVBOX)" WEEKLY   "MON,TUE,WED,THU,FRI" 11:00  financeiro_inadimplencia_semanal "FINANCEIRO\main.py inadimplencia-semanal --criar-tarefas --agendado"
 call :tarefa "Financeiro - honorarios novos"              WEEKLY   "MON,TUE,WED,THU,FRI" 18:00  financeiro_honorarios_novos      "FINANCEIRO\main.py honorarios-novos"
 call :tarefa "Financeiro - fechamento mes anterior"       MONTHLY  "5"                   08:00  financeiro_fechamento            "FINANCEIRO\main.py fechamento"
 
@@ -69,7 +74,7 @@ echo Rodar uma rotina agora, para testar:  schtasks /Run /TN "Küster\Financeiro
 goto fim
 
 REM -----------------------------------------------------------------------------
-REM :tarefa  NOME  FREQUENCIA  DIAS  HORA  LOG  COMANDO
+REM :tarefa  NOME  FREQUENCIA  DIAS  HORA  LOG  COMANDO  [REPETICAO, ex.: "/RI 15 /DU 11:00"]
 REM -----------------------------------------------------------------------------
 :tarefa
 if "%MODO%"=="remover" (
@@ -78,7 +83,7 @@ if "%MODO%"=="remover" (
 )
 set "DIAS="
 if not "%~3"=="" set "DIAS=/D %~3"
-schtasks /Create /F /TN "Küster\%~1" /SC %~2 %DIAS% /ST %~4 /TR "\"%PASTA%\deploy\rodar_rotina.bat\" %~5 %~6" >nul
+schtasks /Create /F /TN "Küster\%~1" /SC %~2 %DIAS% /ST %~4 %~7 /TR "\"%PASTA%\deploy\rodar_rotina.bat\" %~5 %~6" >nul
 if errorlevel 1 (
   echo   FALHOU    %~1
   set /a ERROS+=1

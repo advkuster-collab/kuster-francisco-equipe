@@ -15,6 +15,9 @@ FASE DE CONTRATACAO - Küster & Francisco Advocacia
     python CONTRATACAO/main.py acompanhar            (simula)
     python CONTRATACAO/main.py acompanhar --enviar
 
+  Avisar documento assinado no Autentique (agendar a cada 15 min; ver assinaturas.py):
+    python CONTRATACAO/main.py assinaturas --criar-tarefas
+
   Situacao de todos os casos:
     python CONTRATACAO/main.py painel
 
@@ -37,6 +40,7 @@ sys.path.insert(0, RAIZ)
 
 import acompanhamento  # noqa: E402
 import analise_ia  # noqa: E402
+import assinaturas  # noqa: E402
 import documentos  # noqa: E402
 import envio  # noqa: E402
 import mensagens  # noqa: E402
@@ -223,6 +227,14 @@ def main():
     a.add_argument('--enviar', action='store_true')
     sub.add_parser('painel')
     sub.add_parser('exemplo')
+    s = sub.add_parser('assinaturas')
+    s.add_argument('--criar-tarefas', action='store_true')
+    r = sub.add_parser('assinatura-registrar')
+    r.add_argument('doc_id')
+    r.add_argument('destino')
+    r.add_argument('--nome', required=True)
+    r.add_argument('--cliente', required=True)
+    r.add_argument('--card', type=int)
     args = ap.parse_args()
 
     if args.cmd == 'novo':
@@ -236,6 +248,10 @@ def main():
         acompanhamento.painel()
     elif args.cmd == 'exemplo':
         exemplo()
+    elif args.cmd == 'assinaturas':
+        assinaturas.verificar(args.criar_tarefas)
+    elif args.cmd == 'assinatura-registrar':
+        assinaturas.registrar(args.doc_id, args.destino, args.nome, args.cliente, args.card)
 
 
 if __name__ == '__main__':

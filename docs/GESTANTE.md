@@ -57,6 +57,8 @@ Até o Gabriel implementar o endpoint, o `painel` mostra a coluna de cada lead p
 
 ## Ligar
 
+Roteiro completo de implantação, com quem faz o quê: `docs/IMPLANTACAO_GESTANTE.md`.
+
 1. `python GESTANTE/main.py modelo` → revisar o texto da procuração + CH.
 2. `python GESTANTE/main.py simular --exemplo --honorarios 30` → ver a conversa inteira (precisa da chave da Anthropic).
 3. Preencher o que `pendencias` mostra.

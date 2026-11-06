@@ -82,19 +82,61 @@ mutation Criar($document: DocumentInput!, $signers: [SignerInput!]!, $file: Uplo
 }"""
 
 
-def criar_documento(nome, pdf, signatario, telefone='', pasta_id='', mensagem='', entrega_whatsapp=False):
+def posicao_assinatura(pdf, signatario):
+    """
+    Posicao da assinatura no campo certo: a linha "____" logo acima do nome do signatario
+    (procuracao, contrato, recibo do escritorio). Procura da ultima pagina para a primeira.
+    Devolve o PositionInput do Autentique (x/y em % da pagina, z = pagina) ou None se nao achar
+    - nesse caso o Autentique poe a assinatura so na pagina de autenticacao, como antes.
+    """
+    try:
+        import pymupdf
+    except ImportError:
+        return None
+    alvo = ' '.join((signatario or '').split()).upper()
+    with pymupdf.open(pdf) as doc:
+        for n in range(len(doc) - 1, -1, -1):
+            pagina = doc[n]
+            linhas = pagina.search_for('__________')
+            if not linhas:
+                continue
+            nomes = pagina.search_for(alvo) if alvo else []
+            if nomes:
+                nome = nomes[-1]
+                acima = [r for r in linhas if r.y1 <= nome.y0 + 2]
+                if not acima:
+                    continue
+                linha = max(acima, key=lambda r: r.y1)
+            else:
+                linha = max(linhas, key=lambda r: r.y1)
+            # junta os pedacos da mesma linha (search_for devolve trechos de 10 "_")
+            mesma = [r for r in linhas if abs(r.y1 - linha.y1) < 2]
+            x0, x1 = min(r.x0 for r in mesma), max(r.x1 for r in mesma)
+            w, h = pagina.rect.width, pagina.rect.height
+            # centro da linha; um pouco acima dela, para a rubrica ficar sobre o traco
+            return {'x': f'{(x0 + x1) / 2 / w * 100:.2f}', 'y': f'{(linha.y0 - 12) / h * 100:.2f}',
+                    'z': n + 1, 'element': 'SIGNATURE'}
+    return None
+
+
+def criar_documento(nome, pdf, signatario, telefone='', pasta_id='', mensagem='', entrega_whatsapp=False,
+                    posicionar=True):
     """
     Cria o documento com UM signatario (a cliente). Devolve
-    {'id', 'nome', 'link', 'public_id', 'sandbox'}.
+    {'id', 'nome', 'link', 'public_id', 'sandbox', 'posicao'}.
 
     entrega_whatsapp=False: signatario so por nome; o link volta aqui e o sistema manda na
     conversa. True: o proprio Autentique manda a mensagem dele no WhatsApp do telefone.
+    posicionar=True: a assinatura vai na linha de assinatura do PDF (posicao_assinatura).
     """
     signer = {'name': signatario, 'action': 'SIGN'}
     if entrega_whatsapp:
         d = ''.join(c for c in str(telefone) if c.isdigit())
         signer = {'phone': '+' + (d if d.startswith('55') else '55' + d),
                   'delivery_method': 'DELIVERY_METHOD_WHATSAPP', 'action': 'SIGN'}
+    posicao = posicao_assinatura(pdf, signatario) if posicionar else None
+    if posicao:
+        signer['positions'] = [posicao]
     documento = {'name': nome, 'refusable': True, 'new_signature_style': True}
     if mensagem:
         documento['message'] = mensagem
@@ -105,7 +147,8 @@ def criar_documento(nome, pdf, signatario, telefone='', pasta_id='', mensagem=''
     assinatura = next((s for s in d.get('signatures') or [] if (s.get('action') or {}).get('name') == 'SIGN'),
                       (d.get('signatures') or [{}])[0])
     return {'id': d['id'], 'nome': d.get('name'), 'public_id': assinatura.get('public_id'),
-            'link': (assinatura.get('link') or {}).get('short_link') or '', 'sandbox': variaveis['sandbox']}
+            'link': (assinatura.get('link') or {}).get('short_link') or '', 'sandbox': variaveis['sandbox'],
+            'posicao': posicao}
 
 
 BUSCAR = """

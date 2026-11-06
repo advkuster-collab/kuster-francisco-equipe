@@ -19,6 +19,8 @@ CARGOS = {
     'ADV_REVISAO':  {'nome': 'Bruna Caroline Busarello', 'advbox_id': '152285'},
     # Ana: protocolos
     'PROTOCOLO':    {'nome': 'Ana Ketlen Steffens', 'advbox_id': '152319'},
+    # Rita Graciani Francisco Aquino: recebe as tarefas de inadimplencia (ver VIAGEM_RITA)
+    'RITA':         {'nome': 'Rita Graciani Francisco Aquino', 'advbox_id': '152310'},
     # Fernanda Hammer: assistente juridica, closer do produto de quitacao de financiamento
     # imobiliario (recebe as reunioes que a IA agenda - ver config/imobiliario.py)
     'CLOSER_IMOBILIARIO': {'nome': 'Fernanda Hammer', 'advbox_id': '201314'},
@@ -43,3 +45,11 @@ TAREFAS_CONTRATACAO = [
 # Regra do escritorio (reuniao 07/10/2026): so vai para o ADVBOX depois que existe
 # numero de processo. Antes disso o caso vive no CRM/Kanban.
 SO_ADVBOX_COM_NUMERO_PROCESSO = True
+
+# Processo interno no ADVBOX onde caem as tarefas de lancamento sem card (inadimplencia semanal).
+# Preencher com o ID do processo (campo lawsuit do ADVBOX). Vazio = essas tarefas nao sao criadas.
+PROCESSO_INTERNO_RITA = ''
+
+# Viagem da Rita (pedido do Dr. Alvaro, 23/10/2026): tarefa que cai nesse intervalo vai para ela
+# a partir do dia seguinte ao fim da viagem. Vale ate 08/11/2026; depois, apagar este bloco.
+VIAGEM_RITA = ('2026-11-02', '2026-11-08')
