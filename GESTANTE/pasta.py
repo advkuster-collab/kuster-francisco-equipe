@@ -113,7 +113,7 @@ def _classificar(dados, mime, legenda):
 
 def guardar_anexo(lead, url, tipo, legenda='', classificar=True):
     """
-    Baixa o arquivo da D-API, identifica e guarda. Devolve
+    Baixa o arquivo (URL do GrapeCRM), identifica e guarda. Devolve
     {'documento': id|'OUTRO', 'legivel': bool, 'observacao': str, 'arquivo': caminho} ou None se falhou.
     """
     import requests

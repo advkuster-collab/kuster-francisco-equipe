@@ -1,0 +1,9 @@
+[Unit]
+Description=Kuster - Follow-up: 24/7, de 15 em 15 min (mensagem so seg-sab 7h-21h, regra no codigo)
+
+[Timer]
+OnCalendar=*-*-* *:00/15:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

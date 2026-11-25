@@ -3,7 +3,7 @@ Tudo que sai do escritorio na fase de contratacao. So roda com --enviar.
 
 - assinatura(): contrato, procuracao e declaracao -> PDF -> ZapSign (TRAVADO se sobrar
   [PREENCHER]/[CONFERIR] em qualquer documento)
-- whatsapp(): mensagem ao cliente pelo D-API
+- whatsapp(): mensagem ao cliente pelo GrapeCRM (numero do Comercial)
 - advbox(): cadastra cliente + processo (fase inicial configuravel)
 - honorarios(): cobranca da entrada / parcelas no Asaas (so com valores numericos no cadastro)
 - tarefas(): tarefas por cargo no ADVBOX (so com --criar-tarefas e IDs em config/equipe.py)
@@ -83,12 +83,12 @@ def assinatura(caso, documentos):
 
 
 def whatsapp(telefone, texto):
-    if not _tem('DAPI_TOKEN'):
-        print('   WhatsApp: sem DAPI_TOKEN no .env, nada enviado.')
+    import whatsapp as wa
+    if not wa.configurada('COMERCIAL'):
+        print(f"   WhatsApp: nada enviado ({wa.motivo_nao_configurada('COMERCIAL')}).")
         return False
-    from dapi_whatsapp import enviar_texto as enviar_texto_por_telefone
-    ok, _ = enviar_texto_por_telefone(telefone, texto)
-    print('   WhatsApp: mensagem enviada' if ok else '   WhatsApp: NAO enviada (falha na D-API: confira a sessao)')
+    ok, resp = wa.enviar_texto(telefone, texto, conta='COMERCIAL')
+    print('   WhatsApp: mensagem enviada pelo GrapeCRM' if ok else f"   WhatsApp: NAO enviada ({resp.get('erro')})")
     return ok
 
 

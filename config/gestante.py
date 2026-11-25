@@ -16,7 +16,7 @@ Pesquisa da tese (21/10/2026) no Drive: 19. DIGITAL > 004 - Campanha gestantes >
 
 PRODUTO = {
     'nome': 'Gestante - Estabilidade',
-    # numero do WhatsApp do produto (instancia D-API propria: DAPI_GESTANTE_* no .env)
+    # numero do WhatsApp do produto (conexao no GrapeCRM: config/whatsapp.py -> CONEXOES['GESTANTE'])
     'whatsapp': '[PREENCHER]',
     # nome com que a IA se apresenta. Ela SEMPRE diz que e assistente virtual.
     'nome_assistente': 'Assistente virtual da Küster & Francisco',

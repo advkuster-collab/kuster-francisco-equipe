@@ -117,15 +117,18 @@ def listar_campanhas(conta=None, ativas=False):
 
 
 def insights(obj_id=None, level='ad', desde=None, ate=None, date_preset=None,
-             breakdowns=None, campos=CAMPOS_PADRAO):
+             breakdowns=None, campos=CAMPOS_PADRAO, time_increment=None):
     """
     Insights da conta (ou de uma campanha) no nivel pedido.
-    level: 'campaign' | 'adset' | 'ad'
+    level: 'account' | 'campaign' | 'adset' | 'ad'
     desde/ate: 'AAAA-MM-DD' (tem prioridade sobre date_preset)
     breakdowns: ex. 'region' (estado de quem viu o anuncio)
+    time_increment: 1 = uma linha por dia (date_start de cada linha)
     """
     obj_id = obj_id or conta_padrao()
     params = {'level': level, 'fields': campos, 'limit': 500}
+    if time_increment:
+        params['time_increment'] = time_increment
     if desde and ate:
         params['time_range'] = json.dumps({'since': desde, 'until': ate})
     else:

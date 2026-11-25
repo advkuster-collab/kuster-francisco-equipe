@@ -29,7 +29,7 @@ import agenda as ag  # noqa: E402
 import atendente  # noqa: E402
 import canais  # noqa: E402
 import conversas  # noqa: E402
-import dapi_whatsapp as wa  # noqa: E402
+import whatsapp as wa  # noqa: E402
 import google_agenda  # noqa: E402
 from config.imobiliario import AGENDA, CLOSER, REUNIAO  # noqa: E402
 
@@ -56,7 +56,11 @@ def pendencias():
     if not ambiente.tem_credencial('ANTHROPIC_API_KEY'):
         travas.append('ANTHROPIC_API_KEY no config/.env')
     if not wa.configurada(canais.CONTA):
-        travas.append('D-API do numero do produto: DAPI_IMOBILIARIO_SESSION e DAPI_IMOBILIARIO_TOKEN no config/.env')
+        travas.append('WhatsApp do produto no GrapeCRM: ' + wa.motivo_nao_configurada(canais.CONTA))
+    from config.whatsapp import EVENTO_GRAPE_CONFERIDO
+    if not EVENTO_GRAPE_CONFERIDO:
+        travas.append('Formato da mensagem recebida do GrapeCRM ainda nao conferido: '
+                      'config/whatsapp.py -> EVENTO_GRAPE_CONFERIDO')
     if not google_agenda.configurado():
         travas.append(f"Google Agenda: rodar `python INTEGRACOES/google_agenda.py autorizar` com a conta "
                       f"{AGENDA['conta']}")
@@ -174,7 +178,7 @@ def cmd_webhook(args):
         raise SystemExit('Defina IMOBILIARIO_WEBHOOK_SEGREDO no config/.env (16+ caracteres) antes.')
     url = args.url.rstrip('/') + f'/webhook/{segredo}'
     ok, resp = wa.configurar_webhook(url, conta=canais.CONTA)
-    print('Webhook configurado.' if ok else f'NAO configurado: {resp}')
+    print('Webhook configurado.' if ok else f"Webhook: {resp.get('erro')}")
 
 
 # ------------------------------------------------------------------ acompanhamento

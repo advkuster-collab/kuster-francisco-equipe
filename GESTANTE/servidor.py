@@ -1,11 +1,11 @@
 """
 Servidor do produto gestante.
 
-  POST /webhook/<GESTANTE_WEBHOOK_SEGREDO>      mensagens do WhatsApp do produto (D-API messages.received)
+  POST /webhook/<GESTANTE_WEBHOOK_SEGREDO>      mensagens do WhatsApp do produto (evento de mensagem do GrapeCRM)
   POST /autentique/<GESTANTE_WEBHOOK_SEGREDO>   eventos do Autentique (assinatura) - confere o HMAC
   GET  /saude                                   200 se esta no ar
 
-- Responde 200 na hora e processa depois (a D-API desiste em 30 s e repete o evento).
+- Responde 200 na hora e processa depois (o remetente nao pode ficar esperando a IA).
 - Espera a lead parar de digitar (GESTANTE_ESPERA_SEGUNDOS, padrao 25) e responde tudo de uma vez.
 - Audio e transcrito (COMERCIAL/transcricao.py); a gravacao e apagada depois.
 - Foto/PDF vai para a pasta da cliente no Drive, ja identificado (GESTANTE/pasta.py).
@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import ambiente  # noqa: E402
 
 import autentique  # noqa: E402
-import dapi_whatsapp as wa  # noqa: E402
+import whatsapp as wa  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import atendente  # noqa: E402
@@ -53,7 +53,7 @@ class Atendimento:
         with self._trava(tel):
             lead = conversas.carregar(tel, msg['nome'])
             if msg['id'] and msg['id'] in lead.get('ids_vistos', []):
-                return                                   # evento repetido pela D-API
+                return                                   # evento repetido pelo Grape
             lead.setdefault('ids_vistos', []).append(msg['id'])
             lead['do_anuncio'] = lead.get('do_anuncio') or msg['do_anuncio']
             if msg['de_mim']:
@@ -180,10 +180,11 @@ def rodar(canal, assinatura, porta, segredo, ativo, sessao_esperada=''):
                                  daemon=True).start()
                 return
             self._fim(200)
-            if sessao_esperada and evento.get('sessionId') != sessao_esperada:
-                log.warning('Evento de outra sessao ignorado: %s', evento.get('sessionId'))
-                return
+            wa.guardar_evento(evento)                    # [CONFERIR] formato do Grape: SAIDA/grape_eventos/
             msg = wa.ler_evento(evento)
+            if msg and sessao_esperada and msg['sessao'] and msg['sessao'] != sessao_esperada:
+                log.warning('Evento de outra conexao do Grape ignorado: %s', msg['sessao'])
+                return
             if msg:
                 threading.Thread(target=atend.receber, args=(msg,), daemon=True).start()
 
@@ -205,4 +206,4 @@ def rodar(canal, assinatura, porta, segredo, ativo, sessao_esperada=''):
 
 
 def sessao_do_produto():
-    return wa._cred(CONTA)[0]
+    return wa.sessao(CONTA)

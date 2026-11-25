@@ -1,0 +1,9 @@
+[Unit]
+Description=Kuster - Reativacao varrer: 24/7, de 30 em 30 min
+
+[Timer]
+OnCalendar=*-*-* *:10/30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

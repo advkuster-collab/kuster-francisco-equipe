@@ -7,7 +7,7 @@ do dia a dia. Texto de modelo fixo (nada inventado): o que a publicacao nao diz 
 seguranca fica como [PREENCHER ...] e trava o envio ate o advogado completar.
 
 Sai: SAIDA/controladoria/avisos/AAAA-MM-DD_HHMM/ (um .txt por aviso) + INDICE_PARA_REVISAO.csv.
-Envio: `avisos-cliente --enviar` (so linhas com enviar=SIM e revisado_por, via D-API).
+Envio: `avisos-cliente --enviar` (so linhas com enviar=SIM e revisado_por, pelo GrapeCRM).
 """
 import json
 import os

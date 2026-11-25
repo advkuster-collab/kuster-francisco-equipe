@@ -34,7 +34,7 @@ import canais  # noqa: E402
 import contrato  # noqa: E402
 import conversas  # noqa: E402
 import crm  # noqa: E402
-import dapi_whatsapp as wa  # noqa: E402
+import whatsapp as wa  # noqa: E402
 import pasta  # noqa: E402
 from config.escritorio import VISUAL  # noqa: E402
 from config.gestante import (ADVBOX, ADVOGADA, AVISOS, DOCUMENTOS, EXPLICACAO, FECHAMENTO,  # noqa: E402
@@ -71,7 +71,11 @@ def pendencias():
     if not ambiente.tem_credencial('ANTHROPIC_API_KEY'):
         travas.append('ANTHROPIC_API_KEY no config/.env')
     if not wa.configurada(canais.CONTA):
-        travas.append('D-API do numero do produto: DAPI_GESTANTE_SESSION e DAPI_GESTANTE_TOKEN no config/.env')
+        travas.append('WhatsApp do produto no GrapeCRM: ' + wa.motivo_nao_configurada(canais.CONTA))
+    from config.whatsapp import EVENTO_GRAPE_CONFERIDO
+    if not EVENTO_GRAPE_CONFERIDO:
+        travas.append('Formato da mensagem recebida do GrapeCRM ainda nao conferido: '
+                      'config/whatsapp.py -> EVENTO_GRAPE_CONFERIDO')
     if '[PREENCHER]' in PRODUTO['whatsapp']:
         travas.append('Numero do WhatsApp do produto: config/gestante.py -> PRODUTO["whatsapp"]')
     if not HONORARIOS.get('percentual_exito') or not HONORARIOS.get('confirmado'):
@@ -208,7 +212,7 @@ def cmd_webhook(args):
         raise SystemExit('Defina GESTANTE_WEBHOOK_SEGREDO no config/.env (16+ caracteres) antes.')
     base = args.url.rstrip('/')
     ok, resp = wa.configurar_webhook(f'{base}/webhook/{segredo}', conta=canais.CONTA)
-    print('Webhook do WhatsApp configurado.' if ok else f'Webhook do WhatsApp NAO configurado: {resp}')
+    print('Webhook do WhatsApp configurado.' if ok else f"Webhook do WhatsApp: {resp.get('erro')}")
     print('\nNo painel do Autentique (Desenvolvedor > Webhooks), cadastrar:\n'
           f'  URL:     {base}/autentique/{segredo}\n'
           '  Eventos: signature.accepted e document.finished\n'

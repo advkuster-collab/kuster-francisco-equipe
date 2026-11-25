@@ -46,8 +46,25 @@ call :tarefa "Contratacao - acompanhar 13h"               DAILY    ""           
 call :tarefa "Contratacao - acompanhar 17h"               DAILY    ""                    17:00  contratacao_acompanhar           "CONTRATACAO\main.py acompanhar --enviar"
 REM seg a sex, de 15 em 15 min das 08h as 19h: documento assinado no Autentique vira tarefa para o Dr. Alvaro
 call :tarefa "Contratacao - assinaturas Autentique"       WEEKLY   "MON,TUE,WED,THU,FRI" 08:00  contratacao_assinaturas          "CONTRATACAO\main.py assinaturas --criar-tarefas" "/RI 15 /DU 11:00"
-call :tarefa "Controladoria - varredura"                  DAILY    ""                    07:30  controladoria_varredura          "CONTROLADORIA\main.py varredura --dias 3"
+REM A varredura do DJEN roda na VPS desde 16/11/2026 (systemd 07:30, deploy\vps_controladoria_diaria.sh).
+REM O painel de gestao baixa o resumo de la (VPS_SSH no config\.env). Nao agendar aqui tambem.
+REM call :tarefa "Controladoria - varredura"                  DAILY    ""                    07:30  controladoria_varredura          "CONTROLADORIA\main.py varredura --dias 3"
+REM painel de gestao (so leitura): atualiza SAIDA\gestao\painel_gestao.html depois da varredura e no fim do dia
+call :tarefa "Gestao - painel 07h45"                      DAILY    ""                    07:45  gestao_painel                    "GESTAO\main.py painel --sem-abrir"
+call :tarefa "Gestao - painel 18h"                        DAILY    ""                    18:00  gestao_painel                    "GESTAO\main.py painel --sem-abrir"
+REM painel do escritorio (so leitura): primeira coisa do dia - ao entrar no Windows (5 min depois) e,
+REM se o computador ja estava ligado, as 07h40. Gera uma vez por dia (--uma-vez-por-dia).
+call :tarefa "Gestao - escritorio 08h50"                  DAILY    ""                    08:50  gestao_escritorio                "GESTAO\main.py escritorio --sem-abrir --uma-vez-por-dia"
+REM "ao entrar": pasta Inicializar do usuario (ONLOGON no Agendador exige administrador)
+set "INICIO=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"
+if "%MODO%"=="remover" (
+  del /Q "%INICIO%\kf_painel_escritorio.vbs" >nul 2>&1 && echo   removida  Gestao - escritorio ao entrar
+) else (
+  copy /Y "%PASTA%\deploy\ao_entrar_windows.vbs" "%INICIO%\kf_painel_escritorio.vbs" >nul && echo   OK        Gestao - escritorio ao entrar  [Inicializar]
+)
 call :tarefa "Comercial - conferencia da manha"             WEEKLY   "MON,TUE,WED,THU,FRI" 08:00  comercial_painel                 "COMERCIAL\main.py painel"
+REM Reativacao de lead (COMERCIAL\main.py reativacao varrer/rotina) roda na VPS (deploy\systemd\kuster-reativacao-*).
+REM NAO agendar aqui tambem: as mensagens sairiam em dobro.
 call :tarefa "Controladoria - relatorio clientes dia 01"  MONTHLY  "1"                   08:00  controladoria_relatorio_clientes "CONTROLADORIA\main.py relatorio-clientes --dias 15"
 call :tarefa "Controladoria - relatorio clientes dia 16"  MONTHLY  "16"                  08:00  controladoria_relatorio_clientes "CONTROLADORIA\main.py relatorio-clientes --dias 15"
 call :tarefa "Financeiro - cobranca honorarios"           WEEKLY   "MON,TUE,WED,THU,FRI" 10:00  financeiro_cobranca              "FINANCEIRO\main.py cobranca --enviar"

@@ -49,7 +49,7 @@ def main():
     sub = ap.add_subparsers(dest='cmd', required=True)
 
     cb = sub.add_parser('cobranca', parents=[comum], help='regua de cobranca dos honorarios')
-    cb.add_argument('--enviar', action='store_true', help='envia pelo WhatsApp (D-API)')
+    cb.add_argument('--enviar', action='store_true', help='envia pelo WhatsApp (GrapeCRM)')
     sub.add_parser('inadimplencia', parents=[comum], help='vencidas por cliente (XLSX)')
     isem = sub.add_parser('inadimplencia-semanal', parents=[comum], help='inadimplentes da semana anterior (1 tarefa por card)')
     isem.add_argument('--criar-tarefas', action='store_true', help='cria as tarefas no ADVBOX (sem a flag, so previa)')

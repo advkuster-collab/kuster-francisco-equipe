@@ -1,8 +1,8 @@
 """
-Regua de cobranca dos honorarios: Asaas -> WhatsApp (D-API).
+Regua de cobranca dos honorarios: Asaas -> WhatsApp (GrapeCRM, numero do Operacional).
 
   python FINANCEIRO/main.py cobranca            relatorio do que SERIA enviado hoje (nada sai)
-  python FINANCEIRO/main.py cobranca --enviar   envia (precisa ASAAS_API_TOKEN + DAPI_TOKEN)
+  python FINANCEIRO/main.py cobranca --enviar   envia (precisa ASAAS_API_TOKEN + GRAPE_TOKEN)
   python FINANCEIRO/main.py cobranca --exemplo  demonstracao com dados ficticios (nunca envia)
 
 Regua (config/regras_financeiras.py): lembrete 3 dias antes e no dia do vencimento;
@@ -141,11 +141,11 @@ def planejar(cobrancas, clientes, nao_cobrar, historico, hoje):
 
 
 def enviar_plano(plano, historico, hoje):
-    from dapi_whatsapp import enviar_texto as enviar_texto_por_telefone
+    import whatsapp as wa
     for item in plano:
         if item['situacao'] != 'A ENVIAR':
             continue
-        ok, contato = enviar_texto_por_telefone(item['telefone'], item['mensagem'])
+        ok, resp = wa.enviar_texto(item['telefone'], item['mensagem'], conta='OPERACIONAL')
         if ok:
             item['situacao'] = 'ENVIADA'
             historico['clientes'][item['customer']] = hoje.isoformat()
@@ -153,8 +153,7 @@ def enviar_plano(plano, historico, hoje):
                 historico['cobrancas'].setdefault(cob['id'], {})[passo['id']] = hoje.isoformat()
             salvar_historico(historico)   # grava a cada envio: se cair no meio, nao repete
         else:
-            item['situacao'] = 'NAO ENVIADA (contato nao achado no D-API)' if not contato \
-                else 'NAO ENVIADA (erro no D-API)'
+            item['situacao'] = f"NAO ENVIADA ({(resp or {}).get('erro') or 'erro no GrapeCRM'})"
         print(f"   {item['nome'][:40]:40} {item['situacao']}")
         time.sleep(2)
 
@@ -198,11 +197,13 @@ def executar(enviar=False, exemplo=False, saida=None, hoje=None):
         historico = ler_historico()
 
     plano = planejar(cobrancas, clientes, nao_cobrar, historico, hoje)
-    pode_enviar = enviar and not exemplo and ambiente.tem_credencial('DAPI_TOKEN')
+    import whatsapp as wa
+    pode_enviar = enviar and not exemplo and wa.configurada('OPERACIONAL')
     if enviar and exemplo:
         print('AVISO: --exemplo nunca envia nada (dados ficticios).')
     elif enviar and not pode_enviar:
-        print('AVISO: sem DAPI_TOKEN no config/.env: nada enviado (so relatorio).')
+        print(f"AVISO: WhatsApp nao configurado ({wa.motivo_nao_configurada('OPERACIONAL')}): "
+              'nada enviado (so relatorio).')
     modo = 'ENVIO' if pode_enviar else ('EXEMPLO' if exemplo else 'SIMULACAO (use --enviar para mandar)')
 
     print(f'\n{len(plano)} cliente(s) com toque da regua hoje:')
@@ -210,7 +211,7 @@ def executar(enviar=False, exemplo=False, saida=None, hoje=None):
     for item in plano:
         print(f"{item['nome'][:40]:40} {c.moeda(item['total']):>14}  {item['toques'][:24]:24} {item['situacao']}")
     if pode_enviar:
-        print('\nEnviando pelo WhatsApp (D-API)...')
+        print('\nEnviando pelo WhatsApp (GrapeCRM, numero do Operacional)...')
         enviar_plano(plano, historico, hoje)
     arq = relatorio(plano, hoje, modo, saida)
     print(f'\nRelatorio com as mensagens: {arq}')

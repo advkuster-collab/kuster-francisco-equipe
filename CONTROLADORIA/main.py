@@ -22,6 +22,9 @@ Küster & Francisco Advocacia
   Processos parados (possivel falta de custas/juntada) para o Coordenador destravar:
     python CONTROLADORIA/main.py parados --dias 30 [--exemplo]
 
+  Resumo para o painel diario (le as varreduras, grava SAIDA/controladoria/painel/):
+    python CONTROLADORIA/main.py painel
+
   Fase 6 - encerramento do caso:
     python CONTROLADORIA/main.py finalizar "PASTA DO CLIENTE" [--motivo "..."] [--atualizar-advbox]
 
@@ -69,6 +72,8 @@ def main():
     pa.add_argument('--dias', type=int, default=DIAS_PARADO)
     pa.add_argument('--exemplo', action='store_true')
 
+    sub.add_parser('painel', help='resumo das varreduras para o painel diario (JSON)')
+
     f = sub.add_parser('finalizar', help='fase 6: checklist de encerramento e arquivamento da pasta')
     f.add_argument('pasta')
     f.add_argument('--motivo', default='')
@@ -91,6 +96,9 @@ def main():
     elif args.cmd == 'parados':
         import parados
         parados.gerar(args.dias, args.exemplo)
+    elif args.cmd == 'painel':
+        import painel
+        painel.gerar()
     elif args.cmd == 'finalizar':
         import finalizar
         finalizar.executar(args.pasta, args.motivo, args.atualizar_advbox, args.sim)

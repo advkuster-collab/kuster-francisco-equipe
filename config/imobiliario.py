@@ -58,20 +58,25 @@ REUNIAO = {
 # A IA nao precisa de tudo: com o essencial ela ja agenda, o resto vira pergunta da reuniao.
 TESES = {
     'SEGURO_MIP': {
-        'nome': 'Quitação pelo seguro habitacional (morte ou invalidez)',
-        'sinais': 'morte de um dos compradores; aposentadoria por invalidez; doença grave ou acidente '
-                  'que incapacitou para o trabalho; seguradora negou ou nunca foi acionada',
+        'nome': 'Quitação pelo seguro habitacional (morte ou invalidez por doença/acidente)',
+        'sinais': 'morte de um dos compradores; doença ou acidente que impede de voltar à profissão '
+                  '(com ou sem aposentadoria); aposentadoria por invalidez; seguradora negou ou nunca foi acionada',
         # Ordem do POP 01 (Drive: 19. DIGITAL > 002 - Campanha quitacao imobiliaria > 005 - POP).
-        # Pesquisa TJSC 21/10/2026: ganha quem fica incapaz de forma total e definitiva para a PROFISSAO
-        # (nao precisa ser para qualquer trabalho) e quem tinha doenca anterior sem exame previo (Sum. 609).
-        # O que mais derruba e a prescricao de 1 ano: a data da aposentadoria/laudo e essencial.
+        # Pesquisa TJSC 21/10/2026 + revisao 10/11/2026 (pasta 001 - Tese e jurimetria):
+        # ganha quem fica incapaz de forma total e definitiva para a PROFISSAO (nao para qualquer trabalho).
+        # Aposentadoria do INSS AJUDA, mas NAO e requisito: lead sem aposentadoria com laudo nao e descartado.
+        # Doenca anterior sem exame previo nem ma-fe provada nao impede (Sum. 609 STJ).
+        # O que mais derruba e a prescricao de 1 ano: a data do laudo/aposentadoria ou da negativa e essencial.
         'perguntar': ['quem teve o problema (titular, cônjuge, outro comprador do contrato) e se essa pessoa '
                       'entrou com renda no financiamento',
                       'o que aconteceu (doença, acidente, óbito) e QUANDO: antes ou depois de assinar o financiamento',
-                      'se está aposentado por invalidez ou recebe auxílio-doença, e DESDE QUANDO',
                       'se consegue voltar a trabalhar na profissão que tinha, e qual era',
+                      'se recebe algum benefício do INSS (aposentadoria por invalidez ou auxílio-doença), DESDE QUANDO, '
+                      'e se já recebia antes de assinar o financiamento (Res. CNSP 447, art. 7º, § 4º: aí só a morte fica coberta); '
+                      'se não recebe, se tem laudo do médico dizendo que não pode mais trabalhar (não é requisito ter benefício)',
                       'banco, ano do contrato e se está pagando em dia',
-                      'se já pediram o seguro ao banco/seguradora e o que responderam'],
+                      'se já pediram o seguro ao banco/seguradora, QUANDO, e o que responderam',
+                      'só se a doença for anterior ao contrato: se o banco pediu exame médico ou questionário de saúde na assinatura'],
         'essencial': ['evento', 'data_evento', 'banco'],
     },
     'REVISIONAL': {
@@ -104,6 +109,7 @@ URGENCIAS = [
     'leilão do imóvel marcado ou notificação de consolidação da propriedade',
     'ordem de despejo ou imissão na posse',
     'prazo correndo que o lead menciona (audiência, intimação, carta do cartório)',
-    'aposentadoria por invalidez, laudo ou negativa da seguradora há mais de 9 meses sem pedido ao seguro '
-    '(o prazo para pedir é de 1 ano)',
+    'aposentadoria por invalidez ou laudo de incapacidade há mais de 9 meses sem pedido ao seguro '
+    '(o prazo é de 1 ano)',
+    'negativa da seguradora já recebida (o prazo para ir à Justiça pode estar curto)',
 ]

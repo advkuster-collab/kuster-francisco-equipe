@@ -1,5 +1,5 @@
 """
-Textos que vao para o cliente pelo WhatsApp (D-API).
+Textos que vao para o cliente pelo WhatsApp (GrapeCRM).
 Linguagem simples, direta, sem juridiques. O cliente e motorista profissional:
 mensagem curta, que da para ler na estrada.
 """

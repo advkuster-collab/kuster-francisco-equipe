@@ -50,7 +50,7 @@ Tudo vai no `config\.env`. O modelo de cada linha está no `config\.env.example`
 | O que | Onde conseguir | Linha do `.env` |
 |---|---|---|
 | Chave da Anthropic (a IA) | console.anthropic.com → API Keys | `ANTHROPIC_API_KEY` |
-| Instância D-API do número do produto (cerca de R$ 90/mês) | painel da D-API: criar instância, ler o QR Code com o celular do produto | `DAPI_GESTANTE_SESSION`, `DAPI_GESTANTE_TOKEN` |
+| Número do produto conectado no GrapeCRM | painel do Grape: Conexões > nova conexão, ler o QR Code com o celular do produto | `config/whatsapp.py` -> `CONEXOES["GESTANTE"]` |
 | Token do Autentique | painel.autentique.com.br/perfil/api | `AUTENTIQUE_TOKEN` (deixar `AUTENTIQUE_SANDBOX=1` nos testes) |
 | Pasta "PROC - GESTANTES" no Autentique | criar no painel; depois `python INTEGRACOES/autentique.py pastas` mostra o id | `AUTENTIQUE_PASTA_GESTANTE` |
 | Pasta das clientes no Drive | caminho do item 2 da Etapa 1 | `PASTA_GESTANTE_RAIZ` |
@@ -65,7 +65,7 @@ depende das Etapas 4 e 5.
   do protocolo.
 - **Gabriel:**
   1. **Servidor ligado 24h com endereço HTTPS** (o mesmo do imobiliário serve; o gestante usa a
-     porta **8081**). Sem isso a D-API não tem para onde mandar as mensagens.
+     porta **8081**). Sem isso o GrapeCRM não tem para onde mandar as mensagens.
   2. Copiar o `config\.env` preenchido para o servidor (por meio seguro, nunca pelo GitHub).
   3. Opcional: endpoint do CRM para mover o card sozinho (formato em `GESTANTE/crm.py`) →
      `CRM_WEBHOOK_URL` e `CRM_WEBHOOK_SEGREDO`. Sem isso o card é movido a mão pelo `painel`.
@@ -77,7 +77,7 @@ No servidor:
 python GESTANTE/main.py servidor
 python GESTANTE/main.py webhook https://ENDERECO-DO-SERVIDOR
 ```
-- O comando `webhook` cadastra o endereço na D-API e **mostra a URL do Autentique**: cadastrar essa
+- O comando `webhook` mostra como cadastrar o endereço no painel do GrapeCRM e **mostra a URL do Autentique**: cadastrar essa
   URL no painel do Autentique (Desenvolvedor → Webhooks) e copiar o segredo para
   `AUTENTIQUE_WEBHOOK_SEGREDO`.
 - Em modo sombra a IA **lê** as leads de verdade, mas a resposta fica só no log

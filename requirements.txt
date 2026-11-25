@@ -10,3 +10,6 @@ google-auth
 google-auth-oauthlib
 docx2pdf        # usa o Word instalado para gerar PDF (alternativa: LibreOffice)
 pytesseract     # opcional: OCR de documento escaneado (precisa do Tesseract instalado)
+
+# painel do escritorio: Registros de acesso do ADVBOX (usa o Chrome instalado, sem baixar navegador)
+playwright>=1.40

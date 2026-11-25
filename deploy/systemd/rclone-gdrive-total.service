@@ -1,0 +1,20 @@
+[Unit]
+Description=Kuster - Google Drive do escritorio montado em /mnt/gdrive (rclone, remoto gdrive-total)
+# Remoto separado do "gdrive" (escopo drive.file, usado pelo painel da controladoria):
+# este precisa ler as gravacoes e gravar nas pastas dos clientes (escopo drive).
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStartPre=/bin/mkdir -p /mnt/gdrive
+ExecStart=/usr/bin/rclone mount gdrive-total: /mnt/gdrive \
+  --vfs-cache-mode full --vfs-cache-max-size 20G --vfs-cache-max-age 72h \
+  --dir-cache-time 1m --poll-interval 30s --umask 077 \
+  --log-file /var/log/rclone-gdrive-total.log --log-level NOTICE
+ExecStop=/bin/fusermount3 -u /mnt/gdrive
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target

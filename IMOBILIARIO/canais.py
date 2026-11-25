@@ -1,7 +1,7 @@
 """
 Por onde a IA fala. Todos tem a mesma cara: enviar(), digitando(), avisar_closer().
 
-CanalWhatsApp  envia de verdade pelo numero do produto (D-API conta IMOBILIARIO)
+CanalWhatsApp  envia de verdade pelo numero do produto (GrapeCRM, canal IMOBILIARIO em config/whatsapp.py)
 CanalSombra    recebe e responde so no log - para testar com lead real sem falar com ninguem
 CanalTerminal  simulacao na tela (python IMOBILIARIO/main.py simular)
 """
@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'NUCLEO'))
 import ambiente  # noqa: E402,F401
 
-import dapi_whatsapp as wa  # noqa: E402
+import whatsapp as wa  # noqa: E402
 from config.imobiliario import CLOSER  # noqa: E402
 
 CONTA = 'IMOBILIARIO'

@@ -3,9 +3,14 @@
 > Escritório: **Küster & Francisco Advocacia e Consultoria Jurídica** (CNPJ 38.949.535/0001-86),
 > Ituporanga/SC. Sócio titular: **Dr. Álvaro Küster (OAB/SC 47.188)**.
 > Nicho: **ação trabalhista de motorista profissional (caminhoneiro)** contra transportadoras.
-> Equipe: Bernardo Andrade (tráfego pago e atendimento comercial), Dra. Bruna (revisão das iniciais),
-> Ana (protocolos), a sócia (financeiro, meio período), Gabriel Duarte Hillesheim (CRM próprio / TI).
-> Ferramentas do escritório: ADVBOX, Asaas, ZapSign, WhatsApp pela D-API, Meta Ads, Google Drive.
+> Equipe (24/11/2026): sócios Dr. Álvaro (diretor dos produtos digitais) e Dra. Rita Aquino (financeiro;
+> imobiliário/sucessório). Digital caminhoneiro: Dra. Bruna Busarello (responsável técnica do operacional),
+> Ana Ketlen (assistente da Bruna), Dra. Ana Karolina (vendedora, remota), Bernardo de Andrade (tráfego e CRM).
+> Fernanda Hammer (assistente do Dr. Álvaro), Gabrielli (secretaria), Gabriel Duarte Hillesheim (TI).
+> Parceiras não celetistas: Fernanda Rúbia, Bianka Meurer, Daniela França, Tânia Pretti, Kelly Hilleshein.
+> Ferramentas do escritório: ADVBOX, Asaas, ZapSign, GrapeCRM (funil + WhatsApp), Meta Ads, Google Drive.
+> **WhatsApp só pelo GrapeCRM** (decisão do Dr. Álvaro, 16/11/2026): a D-API foi abandonada.
+> Todo envio passa por `INTEGRACOES/whatsapp.py`; o número de cada parte está em `config/whatsapp.py`.
 
 ## Estado do projeto
 Ambiente montado em **21/10/2026**, **antes do briefing**. Tudo que depende de informação do
@@ -32,6 +37,22 @@ O que falta para destravar está em **`docs/ONBOARDING.md`** - é a lista curta 
   não estima valor e não negocia. Perfil fora da regra (justa causa, temporária, prazo de 2 anos
   perto de vencer, acordo, sem carteira) vai para a equipe. Mesmas travas: `servidor --enviar` +
   `pendencias` zeradas; a inicial continua revisada pela Dra. Bruna.
+- **Terceira exceção (autorizada pelo Dr. Álvaro em 16/11/2026):** no caminhoneiro, a IA faz o
+  **pré-atendimento** (`COMERCIAL/pre_atendimento.py`): primeiro contato (inclusive para quem preencheu
+  o formulário e não chamou) e as perguntas de filtro do POP 002, pelo WhatsApp do Grape, como
+  assistente virtual. O card fica em LIGAR; terminou, vai atribuído à vendedora com o resumo.
+  A IA para se a equipe responder. **Horário (23/11/2026):** seg a sex só com lead que chegou das 20h às 7h59
+  (para às 8h e passa a conversa à vendedora); sábado, domingo e feriado o dia todo.
+  **Fechamento (autorizado em 23/11/2026):** no perfil (inclusive sem registro, MEI/agregado, justa causa,
+  24-25 meses e quem ainda está na empresa; já tem processo -> equipe), apresenta os honorários com texto fixo
+  (30% do êxito, só paga se receber), colhe os dados, confere com o cliente e manda a procuração + CH pelo
+  Autentique (`COMERCIAL/contrato_caminhoneiro.py`, timbrado oficial). Avisa que o escritório liga para os
+  detalhes. Desconto -> "passo ao responsável" e a vendedora assume (reporta à Dra. Bruna ou ao Dr. Álvaro).
+  Assinou -> AG DOCS. Nunca negocia nem estima valor. Trava: `FECHAMENTO['confirmado']` em `config/pre_atendimento.py`.
+- **Quarta exceção (autorizada pelo Dr. Álvaro em 16/11/2026):** o **follow-up do POP 004** sai
+  sozinho (`COMERCIAL/followup.py`), com os textos do banco 004.1 copiados em `config/followup.py`
+  (aprovados por ele para envio automático). Respondeu -> para tudo -> LIGAR. A reativação
+  (`COMERCIAL/reativacao.py`) monta o plano pela IA; o plano ainda espera `aprovar` da vendedora.
 
 ## Mapa: etapa do escritório -> módulo
 | Etapa | Módulo | Comandos |
@@ -41,6 +62,7 @@ O que falta para destravar está em **`docs/ONBOARDING.md`** - é a lista curta 
 | Documentos completos: minuta da inicial para a Dra. Bruna | `JUDICIAL/` | `checklist`, `inicial` |
 | Processo andando: intimações, prazos, avisos ao cliente | `CONTROLADORIA/` | `varredura`, `avisos-cliente`, `relatorio-clientes`, `planilha`, `parados`, `finalizar` |
 | Honorários, inadimplência, fechamento | `FINANCEIRO/` | `cobranca`, `inadimplencia`, `fechamento`, `honorarios-novos` |
+| Gestão diária: leads, campanhas Meta, contratos, controladoria despachada, tarefas atrasadas (só leitura, HTML em `SAIDA/gestao/`) | `GESTAO/` | `painel` |
 | **Produto quitação de financiamento imobiliário**: IA atende o lead no WhatsApp (47) 3533-5141, pré-qualifica e marca a reunião na agenda do e-mail do escritório, com a Fernanda Hammer (closer) convidada | `IMOBILIARIO/` | `pendencias`, `simular`, `horarios`, `servidor`, `webhook`, `painel`, `conversa`, `pausar`, `retomar` |
 | **Produto gestante** (pediu demissão sem sindicato / dispensada grávida): IA atende, qualifica, manda a procuração + CH pelo Autentique, cobra os documentos e entrega em FAZER INICIAL | `GESTANTE/` | `pendencias`, `simular`, `modelo`, `servidor`, `webhook`, `painel`, `conversa`, `pausar`, `retomar`, `aprovar`, `protocolado` |
 
@@ -50,7 +72,7 @@ Uso: `python MODULO/main.py <comando>` na pasta do sistema. Quase todo comando a
 ## Estrutura
 ```
 NUCLEO/          ambiente (.env, caminhos), ia (Claude), docx_kuster (timbrado), caminhos
-INTEGRACOES/     advbox, asaas, zapsign, autentique, dapi_whatsapp, comunica_djen (DJEN/PJe), meta_ads, gmail, google_agenda
+INTEGRACOES/     advbox, asaas, zapsign, autentique, grape (CRM), whatsapp (via Grape), comunica_djen (DJEN/PJe), meta_ads, gmail, google_agenda
 COMERCIAL/       qualificação do lead, transcrição da ligação, funil local
 CONTRATACAO/     triagem pela IA, documentos, pasta do cliente, envio, acompanhamento
 JUDICIAL/        checklist de prova e minuta da inicial

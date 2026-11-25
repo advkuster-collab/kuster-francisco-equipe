@@ -9,7 +9,7 @@ Para cada cliente ativo (processos do ADVBOX + casos das pastas ainda antes da a
 Modelo fixo (nada inventado); o que nao da para afirmar vira [PREENCHER ...].
 
 Sai: SAIDA/controladoria/relatorios_clientes/AAAA-MM-DD_HHMM/ + INDICE_PARA_REVISAO.csv
-Envio: `relatorio-clientes --enviar` (so revisado, pelo D-API). A periodicidade
+Envio: `relatorio-clientes --enviar` (so revisado, pelo GrapeCRM). A periodicidade
 e controlada por cliente: so entra quem nao recebeu relatorio nos ultimos N dias.
 """
 import json

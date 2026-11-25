@@ -33,7 +33,7 @@ Não precisa responder tudo de uma vez: cada item liberado já destrava o seu pe
 | Acesso | Onde | Libera |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | console.anthropic.com | triagem, qualificação e minutas (**é o único indispensável**) |
-| D-API (sessão + token) | contratar, cerca de R$ 90/mês | WhatsApp: documentos e cobrança automática |
+| GrapeCRM (token em Integrações > N8N) | já contratado; `GRAPE_TOKEN` no `.env` | WhatsApp: documentos e cobrança automática (a D-API foi abandonada em 16/11/2026) |
 | Token do ADVBOX | ADVBOX → Configurações → API | tarefas, prazos e cadastro do processo |
 | Token do Asaas | Asaas → Integrações | cobrança de honorários |
 | Token do ZapSign | ZapSign → API | contrato e procuração assinados pelo celular |
@@ -99,12 +99,12 @@ produto, a IA para de responder aquele lead.
 
 | O que falta | Quem | Onde |
 |---|---|---|
-| Instância D-API do número (47) 3533-5141 (o número precisa ter WhatsApp Business) | escritório | `DAPI_IMOBILIARIO_SESSION/TOKEN` no `.env` |
+| Número (47) 3533-5141 conectado no GrapeCRM (conexão "fixo") | escritório | `config/whatsapp.py` |
 | E-mail Google da Fernanda (e o WhatsApp pessoal dela, para o aviso no celular) | Fernanda | `config/imobiliario.py` → `CLOSER` |
 | Horários em que ela atende e duração da reunião (hoje: seg a sex, 9h-12h e 14h-18h, 30 min) | Fernanda | `config/imobiliario.py` → `REUNIAO`, depois `confirmado: True` |
 | A primeira reunião é gratuita? | Dr. Álvaro | `REUNIAO['gratuita']` |
 | Autorizar o Google Agenda **com a conta do escritório, advkusterfrancisco@gmail.com** (`python INTEGRACOES/google_agenda.py autorizar`). Usa o mesmo cliente OAuth do Gmail, copiado como `config/credentials_agenda.json` | Dr. Álvaro + TI | máquina do servidor |
-| **Servidor ligado 24h com endereço público HTTPS** (a VPS do item 3, ou um túnel da Cloudflare). Sem ele a D-API não tem para onde mandar as mensagens | TI (Gabriel) | `servidor --enviar` + `webhook https://...` |
+| **Servidor ligado 24h com endereço público HTTPS** (a VPS do item 3, ou um túnel da Cloudflare). Sem ele o GrapeCRM não tem para onde mandar as mensagens | TI (Gabriel) | `servidor --enviar` + `webhook https://...` |
 | Revisar as perguntas de cada tese (`TESES`) e as situações urgentes (`URGENCIAS`) | Dr. Álvaro | `config/imobiliario.py` |
 
 Ordem para ligar:
@@ -127,7 +127,7 @@ O fluxo inteiro está desenhado em `docs/GESTANTE.md` e no Drive (19. DIGITAL > 
 
 | O que falta | Quem | Onde |
 |---|---|---|
-| Número do WhatsApp do produto + instância D-API dele | Dr. Álvaro | `PRODUTO["whatsapp"]` e `DAPI_GESTANTE_*` no `.env` |
+| Número do WhatsApp do produto, conectado no GrapeCRM | Dr. Álvaro | `PRODUTO["whatsapp"]` e `config/whatsapp.py` |
 | % de honorários de êxito (caminhoneiros: 30% sobre o bruto) | Dr. Álvaro | `config/gestante.py` → `HONORARIOS` |
 | Confirmar a Dra. Bruna como outorgada do produto | Dr. Álvaro | `ADVOGADA` |
 | Aprovar os textos que a IA usa para explicar a lei | Dr. Álvaro / Dra. Bruna | `EXPLICACAO` |

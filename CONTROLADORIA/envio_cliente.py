@@ -1,5 +1,5 @@
 """
-Envio ao cliente pelo WhatsApp (D-API) SO do que foi revisado.
+Envio ao cliente pelo WhatsApp (GrapeCRM, numero do Operacional) SO do que foi revisado.
 
 Regra (igual para avisos e relatorio periodico):
   1. o comando gera um .txt por cliente + INDICE_PARA_REVISAO.csv;
@@ -73,8 +73,9 @@ def enviar_indice(caminho, so=None):
         for p in problemas:
             print(f'  - {p}')
         return 1
-    if not ambiente.tem_credencial('DAPI_TOKEN'):
-        print('Sem DAPI_TOKEN no config/.env: nada enviado (modo seguro).')
+    import whatsapp as wa
+    if not wa.configurada('OPERACIONAL'):
+        print(f"WhatsApp nao configurado ({wa.motivo_nao_configurada('OPERACIONAL')}): nada enviado (modo seguro).")
         return 1
 
     print(f'\n{len(fila)} mensagem(ns) revisada(s) prontas:')
@@ -88,16 +89,15 @@ def enviar_indice(caminho, so=None):
         print('Cancelado.')
         return 0
 
-    from dapi_whatsapp import enviar_texto as enviar_texto_por_telefone
     enviados = 0
     for r in fila:
-        sucesso, _ = enviar_texto_por_telefone(r['telefone'], r['_texto'])
+        sucesso, resp = wa.enviar_texto(r['telefone'], r['_texto'], conta='OPERACIONAL')
         if sucesso:
             r['enviado_em'] = datetime.now().isoformat(timespec='seconds')
             enviados += 1
             print(f"  [ok] {r['cliente']}")
         else:
-            print(f"  [x]  {r['cliente']}: não enviado (falha na D-API: confira a sessão)")
+            print(f"  [x]  {r['cliente']}: não enviado ({resp.get('erro')})")
     for r in linhas:
         r.pop('_texto', None)
     comum.salvar_csv(caminho, linhas, list(linhas[0].keys()))

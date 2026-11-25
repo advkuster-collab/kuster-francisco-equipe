@@ -51,6 +51,10 @@ CAMPOS_FICHA = {
     'situacao_pagamento': 'em dia, atrasado (quantas), quitado, leilao, etc.',
     'evento': 'morte, invalidez, doenca grave - so na tese do seguro',
     'data_evento': '',
+    'quem_e_o_segurado': 'quem teve o problema: titular, conjuge, outro comprador; e se entrou com renda',
+    'profissao': 'profissao que exercia quando adoeceu e se consegue voltar a ela',
+    'beneficio_inss': 'aposentadoria por incapacidade, auxilio-doenca ou nenhum, e desde quando',
+    'exame_ou_dps': 'se o banco pediu exame medico ou questionario de saude na assinatura',
     'resposta_banco_seguradora': 'se ja pediu algo ao banco/seguradora e o que responderam',
     'fgts': 'tem FGTS? usou? banco negou?',
     'urgencia': 'leilao, despejo, prazo - ou vazio',
@@ -203,6 +207,8 @@ def resumo_lead(lead):
                       ('valor_financiado', 'Valor financiado'), ('saldo_devedor', 'Saldo devedor'),
                       ('parcela', 'Parcela'), ('parcelas_pagas', 'Parcelas pagas'),
                       ('situacao_pagamento', 'Situação'), ('evento', 'Evento'), ('data_evento', 'Data do evento'),
+                      ('quem_e_o_segurado', 'Segurado'), ('profissao', 'Profissão'),
+                      ('beneficio_inss', 'INSS'), ('exame_ou_dps', 'Exame/DPS na assinatura'),
                       ('resposta_banco_seguradora', 'Banco/seguradora'), ('fgts', 'FGTS'),
                       ('urgencia', 'URGÊNCIA'), ('email', 'E-mail'), ('observacoes', 'Obs.')]:
         if f.get(k):

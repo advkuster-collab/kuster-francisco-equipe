@@ -151,6 +151,33 @@ def criar_documento(nome, pdf, signatario, telefone='', pasta_id='', mensagem=''
             'posicao': posicao}
 
 
+def criar_documento_varios(nome, pdf, signatarios, pasta_id=''):
+    """
+    Cria o documento com VARIOS signatarios, cada um na sua linha de assinatura.
+    signatarios: lista de (nome_do_signatario, posicao) - posicao vem de posicao_assinatura().
+    Devolve {'id', 'nome', 'sandbox', 'links': {nome: link_curto}, 'posicoes': {nome: posicao}}.
+    Nenhum signatario recebe mensagem: o link volta aqui e quem envia e o escritorio.
+    """
+    signers = []
+    for nome_s, posicao in signatarios:
+        s = {'name': nome_s, 'action': 'SIGN'}
+        if posicao:
+            s['positions'] = [posicao]
+        signers.append(s)
+    documento = {'name': nome, 'refusable': True, 'new_signature_style': True}
+    variaveis = {'document': documento, 'signers': signers, 'sandbox': sandbox()}
+    if pasta_id:
+        variaveis['folder_id'] = pasta_id
+    d = _gql(CRIAR, variaveis, arquivo=pdf)['createDocument']
+    links = {}
+    for s in d.get('signatures') or []:
+        nome_s = s.get('name')
+        if (s.get('action') or {}).get('name') == 'SIGN':
+            links[nome_s] = (s.get('link') or {}).get('short_link') or ''
+    return {'id': d['id'], 'nome': d.get('name'), 'sandbox': variaveis['sandbox'], 'links': links,
+            'posicoes': {n: p for n, p in signatarios}}
+
+
 BUSCAR = """
 query Doc($id: UUID!) {
   document(id: $id) {

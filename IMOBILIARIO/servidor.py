@@ -1,8 +1,8 @@
 """
-Servidor que recebe o WhatsApp do produto (webhook messages.received da D-API) e
+Servidor que recebe o WhatsApp do produto (evento de mensagem do GrapeCRM) e
 chama a IA de atendimento.
 
-- Responde 200 na hora e processa depois (a D-API desiste em 30 s e repete o evento).
+- Responde 200 na hora e processa depois (o remetente nao pode ficar esperando a IA).
 - Espera o lead parar de digitar (IMOBILIARIO_ESPERA_SEGUNDOS, padrao 25) e responde
   tudo de uma vez: lead de anuncio manda 4 mensagens seguidas.
 - Audio e transcrito (COMERCIAL/transcricao.py); o arquivo e apagado depois.
@@ -11,7 +11,7 @@ chama a IA de atendimento.
 - A cada 5 min confere os lembretes de reuniao.
 
 URL do webhook: https://SEU-SERVIDOR/webhook/<IMOBILIARIO_WEBHOOK_SEGREDO>
-(a D-API nao assina o evento; o segredo no caminho e a protecao recomendada por ela).
+(o segredo no caminho protege contra evento falso).
 """
 import json
 import logging
@@ -24,7 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'NUCLEO'))
 import ambiente  # noqa: E402
 
-import dapi_whatsapp as wa  # noqa: E402
+import whatsapp as wa  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import atendente  # noqa: E402
@@ -51,7 +51,7 @@ class Atendimento:
         with self._trava(tel):
             lead = conversas.carregar(tel, msg['nome'])
             if msg['id'] and msg['id'] in lead.get('ids_vistos', []):
-                return                                   # evento repetido pela D-API
+                return                                   # evento repetido pelo Grape
             lead.setdefault('ids_vistos', []).append(msg['id'])
             lead['do_anuncio'] = lead.get('do_anuncio') or msg['do_anuncio']
             if msg['de_mim']:
@@ -156,10 +156,11 @@ def rodar(agenda, canal, porta, segredo, sessao_esperada=''):
             except (ValueError, json.JSONDecodeError):
                 return self._fim(400)
             self._fim(200)
-            if sessao_esperada and evento.get('sessionId') != sessao_esperada:
-                log.warning('Evento de outra sessao ignorado: %s', evento.get('sessionId'))
-                return
+            wa.guardar_evento(evento)                    # [CONFERIR] formato do Grape: SAIDA/grape_eventos/
             msg = wa.ler_evento(evento)
+            if msg and sessao_esperada and msg['sessao'] and msg['sessao'] != sessao_esperada:
+                log.warning('Evento de outra conexao do Grape ignorado: %s', msg['sessao'])
+                return
             if msg:
                 threading.Thread(target=atend.receber, args=(msg,), daemon=True).start()
 
@@ -181,4 +182,4 @@ def rodar(agenda, canal, porta, segredo, sessao_esperada=''):
 
 
 def sessao_do_produto():
-    return wa._cred(CONTA)[0]
+    return wa.sessao(CONTA)

@@ -1,0 +1,10 @@
+[Unit]
+Description=Kuster - Pre-atendimento: a cada 10 s (1a resposta em ate 1 min, as seguintes em ate 30 s)
+
+[Timer]
+OnCalendar=*-*-* *:*:00/10
+AccuracySec=1s
+Persistent=false
+
+[Install]
+WantedBy=timers.target
