@@ -112,6 +112,19 @@ def configurar(pessoa=None, email=None):
             return ''.join(c for c in unicodedata.normalize('NFD', s.upper()) if not unicodedata.combining(c))
         achados = [(u, n) for u, n in pessoas if _n(resp) in _n(n)]
         if len(achados) != 1:
+            # nome completo digitado diferente do ADVBOX (sobrenome a mais/a menos): conta as palavras
+            # do nome digitado que batem com o inicio de alguma palavra do nome no ADVBOX
+            palavras = [w for w in _n(resp).split() if len(w) > 2 and w not in ('DOS', 'DAS')]
+            pontos = {}
+            for u, n in pessoas:
+                partes = _n(n).split()
+                pontos[(u, n)] = sum(any(p.startswith(w) or w.startswith(p) for p in partes if len(p) > 2)
+                                     for w in palavras)
+            melhor = max(pontos.values() or [0])
+            topo = [k for k, v in pontos.items() if v == melhor]
+            if melhor >= 2 and len({u for u, _ in topo}) == 1:
+                achados = topo[:1]
+        if len(achados) != 1:
             print('Nao achei uma pessoa so com esse nome' + (': ' + ', '.join(n for _, n in achados) if achados else
                   ' no ADVBOX') + '. Nada alterado.')
             return 1
