@@ -1,8 +1,8 @@
 """
 Funil do comercial em arquivo local (SAIDA/funil.json).
 
-Existe para o escritorio nao depender do CRM proprio (que o Gabriel ainda esta
-construindo) para comecar a operar. Quando o CRM estiver pronto, este arquivo vira
+Existe para o escritorio nao depender do CRM para comecar a operar (o CRM
+hoje e o GrapeCRM). Se for preciso importar para o CRM, este arquivo e
 a fonte da importacao - as etapas ja sao as mesmas do Kanban combinado na reuniao
 de 07/10/2026.
 

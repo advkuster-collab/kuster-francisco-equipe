@@ -63,7 +63,7 @@ depende das Etapas 4 e 5.
 
 - **Ana:** criar a origem **"DIG TRAB - GESTANTE"** no ADVBOX (Configurações). Só é usada depois
   do protocolo.
-- **Gabriel:**
+- **Dr. Álvaro ou Bernardo:**
   1. **Servidor ligado 24h com endereço HTTPS** (o mesmo do imobiliário serve; o gestante usa a
      porta **8081**). Sem isso o GrapeCRM não tem para onde mandar as mensagens.
   2. Copiar o `config\.env` preenchido para o servidor (por meio seguro, nunca pelo GitHub).

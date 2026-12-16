@@ -104,7 +104,7 @@ produto, a IA para de responder aquele lead.
 | Horários em que ela atende e duração da reunião (hoje: seg a sex, 9h-12h e 14h-18h, 30 min) | Fernanda | `config/imobiliario.py` → `REUNIAO`, depois `confirmado: True` |
 | A primeira reunião é gratuita? | Dr. Álvaro | `REUNIAO['gratuita']` |
 | Autorizar o Google Agenda **com a conta do escritório, advkusterfrancisco@gmail.com** (`python INTEGRACOES/google_agenda.py autorizar`). Usa o mesmo cliente OAuth do Gmail, copiado como `config/credentials_agenda.json` | Dr. Álvaro + TI | máquina do servidor |
-| **Servidor ligado 24h com endereço público HTTPS** (a VPS do item 3, ou um túnel da Cloudflare). Sem ele o GrapeCRM não tem para onde mandar as mensagens | TI (Gabriel) | `servidor --enviar` + `webhook https://...` |
+| **Servidor ligado 24h com endereço público HTTPS** (a VPS do item 3, ou um túnel da Cloudflare). Sem ele o GrapeCRM não tem para onde mandar as mensagens | Dr. Álvaro ou Bernardo | `servidor --enviar` + `webhook https://...` |
 | Revisar as perguntas de cada tese (`TESES`) e as situações urgentes (`URGENCIAS`) | Dr. Álvaro | `config/imobiliario.py` |
 
 Ordem para ligar:
@@ -134,8 +134,8 @@ O fluxo inteiro está desenhado em `docs/GESTANTE.md` e no Drive (19. DIGITAL > 
 | "Se não houver caso, não cobra nada"? | Dr. Álvaro | `FECHAMENTO["sem_caso_sem_custo"]` |
 | Token do Autentique, pasta "PROC - GESTANTES" criada e webhook cadastrado | escritório | `AUTENTIQUE_*` no `.env` |
 | Origem "DIG TRAB - GESTANTE" criada no ADVBOX | Ana | ADVBOX → Configurações |
-| Endpoint do CRM para mover o card sozinho (contrato em `GESTANTE/crm.py`) | Gabriel | `CRM_WEBHOOK_URL` |
-| Servidor 24h com HTTPS (o mesmo do imobiliário serve, porta 8081) | Gabriel | `servidor --enviar` + `webhook https://...` |
+| Endpoint do CRM para mover o card sozinho (contrato em `GESTANTE/crm.py`) | Dr. Álvaro ou Bernardo | `CRM_WEBHOOK_URL` |
+| Servidor 24h com HTTPS (o mesmo do imobiliário serve, porta 8081) | Dr. Álvaro ou Bernardo | `servidor --enviar` + `webhook https://...` |
 
 Ordem para ligar: `simular --exemplo --honorarios 30` → `servidor` (sombra) → `servidor --enviar`.
 
@@ -145,5 +145,5 @@ Ordem para ligar: `simular --exemplo --honorarios 30` → `servidor` (sombra) �
   prometido. Falta o token do ADVBOX para montar.
 - **Auditoria do financeiro** (a conversa falou em desvio de R$ 3 a 5 mil): depende do acesso ao
   Asaas e ao extrato.
-- **Integração com o CRM do Gabriel**: hoje o funil é um arquivo local com as mesmas etapas, de
-  propósito - quando o CRM estiver no ar, é só importar.
+- **Integração do funil local com o CRM (GrapeCRM)**: hoje o funil é um arquivo local com as mesmas
+  etapas, de propósito - se for preciso, é só importar.

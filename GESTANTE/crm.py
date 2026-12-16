@@ -1,10 +1,10 @@
 """
 Espelho da lead no CRM (Kanban do POP GERAL).
 
-O CRM proprio do escritorio (Gabriel) ainda nao tem API documentada. Enquanto isso:
+O CRM do escritorio (hoje o GrapeCRM) ainda nao recebe este espelho. Enquanto isso:
 - toda mudanca de status grava SAIDA/gestante/crm.json (o painel le daqui);
 - se CRM_WEBHOOK_URL estiver no .env, faz POST com o JSON abaixo - e o contrato que o
-  Gabriel implementa do lado do CRM para mover o card sozinho:
+  lado do CRM implementa para mover o card sozinho:
 
     {"produto": "GESTANTE", "telefone": "5547...", "nome": "...", "coluna": "AG DOCS",
      "status": "AG_DOCS", "pasta": "G:/.../NOME - 5547...", "resumo": "...", "quando": "dd/mm/aaaa hh:mm"}

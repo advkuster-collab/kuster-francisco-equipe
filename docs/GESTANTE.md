@@ -51,9 +51,9 @@ Colunas REVISÃO e INICIAL continuam com a regra do Dr. Álvaro: **ficam vazias*
 
 ## CRM
 
-O CRM do Gabriel ainda não tem API. O sistema grava `SAIDA/gestante/crm.json` e, com
+O CRM do escritório (GrapeCRM) ainda não recebe este espelho. O sistema grava `SAIDA/gestante/crm.json` e, com
 `CRM_WEBHOOK_URL` no `.env`, faz um POST a cada mudança de coluna (formato em `GESTANTE/crm.py`).
-Até o Gabriel implementar o endpoint, o `painel` mostra a coluna de cada lead para mover a mão.
+Até existir o endpoint, o `painel` mostra a coluna de cada lead para mover a mão.
 
 ## Ligar
 
