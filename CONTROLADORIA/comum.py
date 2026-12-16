@@ -118,7 +118,11 @@ def id_do_cargo(cargo, exemplo=False):
 
 
 def remetente(exemplo=False):
-    return id_do_cargo(REMETENTE_TAREFAS, exemplo)
+    """Quem usa este computador (config/.env ADVBOX_USER_RESPONSAVEL); vazio = REMETENTE_TAREFAS."""
+    if exemplo:
+        return id_do_cargo(REMETENTE_TAREFAS, exemplo)
+    from config.equipe import remetente_maquina
+    return remetente_maquina()
 
 
 # ------------------------------------------------------------------

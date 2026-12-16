@@ -499,10 +499,15 @@ def criar_publicacao(lawsuit_id, task_id, guest_ids, comments='',
     task_id: ID do tipo de tarefa (ver settings['tasks'])
     guest_ids: lista de IDs dos destinatarios
     comments: texto da publicação
-    from_id: remetente (default: usuario responsavel via env ADVBOX_USER_RESPONSAVEL) - DEVE ser string
+    from_id: remetente (default: quem usa este computador - config/.env ADVBOX_USER_RESPONSAVEL,
+             ID ou nome; vazio = remetente padrao de config/equipe.py) - DEVE ser string
     """
     if from_id is None:
-        from_id = os.getenv('ADVBOX_USER_RESPONSAVEL', '')
+        try:
+            from config.equipe import remetente_maquina
+            from_id = remetente_maquina()
+        except ImportError:
+            from_id = os.getenv('ADVBOX_USER_RESPONSAVEL', '')
     payload = {
         'lawsuits_id': str(lawsuit_id),
         'start_date': start_date or time.strftime('%Y-%m-%d'),

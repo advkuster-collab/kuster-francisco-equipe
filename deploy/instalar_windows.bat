@@ -73,6 +73,9 @@ if not exist "config\.env" (
   echo   config\.env ja existe, nao foi mexido.
 )
 
+echo   Quem usa este computador - comandos daqui saem no nome dessa pessoa:
+"%PY%" deploy\configurar_usuario.py
+
 echo [4/5] Pastas de trabalho...
 for %%D in (logs SAIDA) do if not exist "%%D" mkdir "%%D"
 echo   logs\ e SAIDA\ prontas.
@@ -123,6 +126,8 @@ if not errorlevel 1 (
 echo.
 echo Credenciais do config\.env - so diz se estao preenchidas, nunca mostra o valor:
 "%PY%" -c "import sys; sys.path.insert(0,'NUCLEO'); import ambiente as a; [print('  ', 'OK   ' if a.tem_credencial(v) else 'VAZIO', v) for v in ('ANTHROPIC_API_KEY','ASAAS_API_TOKEN','ADVBOX_API_TOKEN','ZAPSIGN_API_TOKEN','ATENDE_DIREITO_TOKEN','PASTA_CLIENTES_RAIZ','ALERTA_WHATSAPP')]"
+echo.
+"%PY%" deploy\configurar_usuario.py --checar
 echo.
 echo Checagem concluida - nada foi instalado nem alterado.
 

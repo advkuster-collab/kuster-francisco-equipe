@@ -28,8 +28,41 @@ CARGOS = {
     'TI':           {'nome': 'Gabriel Duarte Hillesheim', 'advbox_id': ''},
 }
 
-# Quem aparece como remetente das tarefas criadas pela automacao (campo "from" do ADVBOX)
+# Quem aparece como remetente das tarefas criadas pelas ROTINAS AUTOMATICAS (campo "from" do ADVBOX)
+# quando o computador nao tem dono configurado. Comando dado por uma pessoa sai no nome dela: ver
+# remetente_maquina() abaixo.
 REMETENTE_TAREFAS = 'TITULAR'
+
+
+def remetente_maquina():
+    """ID do ADVBOX de quem usa ESTE computador (pedido do Dr. Alvaro, 16/12/2026: comando dado na
+    maquina de outro advogado nao pode sair no nome dele).
+
+    Vem do config/.env da maquina: ADVBOX_USER_RESPONSAVEL = ID do ADVBOX ou nome (ex.: Bruna).
+    Configurar com: python deploy/configurar_usuario.py
+    Vazio (maquina do Dr. Alvaro, VPS): o remetente padrao acima (REMETENTE_TAREFAS)."""
+    import os
+    valor = (os.getenv('ADVBOX_USER_RESPONSAVEL') or '').strip()
+    if not valor:
+        return str(CARGOS.get(REMETENTE_TAREFAS, {}).get('advbox_id') or '')
+    if valor.isdigit():
+        return valor
+    import unicodedata
+
+    def _n(s):
+        return ''.join(ch for ch in unicodedata.normalize('NFD', str(s or '').upper()) if not unicodedata.combining(ch))
+    alvo = _n(valor)
+    achados = {str(c['advbox_id']) for c in CARGOS.values() if c.get('advbox_id') and alvo in _n(c.get('nome'))}
+    try:   # inclui quem nao esta em CARGOS (usuarios do ADVBOX)
+        from advbox_integration import usuarios_advbox
+        achados |= {str(u['id']) for u in usuarios_advbox() if u.get('id') and alvo in _n(u.get('name'))}
+    except Exception:
+        pass
+    if len(achados) == 1:
+        return achados.pop()
+    motivo = 'mais de uma pessoa com esse nome' if achados else 'ninguem do ADVBOX com esse nome'
+    raise ValueError(f'ADVBOX_USER_RESPONSAVEL="{valor}" no config/.env: {motivo}. '
+                     'Usar o ID - rodar: python deploy/configurar_usuario.py')
 
 # Tarefas que a contratacao abre no ADVBOX (so com --criar-tarefas).
 # 'tipo' e o nome (ou parte) do tipo de tarefa cadastrado no ADVBOX do escritorio.

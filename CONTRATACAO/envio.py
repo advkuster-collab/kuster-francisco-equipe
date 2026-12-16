@@ -167,7 +167,8 @@ def tarefas(caso, base):
         print('   Tarefas: o processo ainda nao esta no ADVBOX, pulando.')
         return []
     from advbox_integration import buscar_tipo_tarefa, criar_publicacao
-    remetente = CARGOS.get(REMETENTE_TAREFAS, {}).get('advbox_id')
+    from config.equipe import remetente_maquina
+    remetente = remetente_maquina()   # quem usa este computador; vazio no .env = REMETENTE_TAREFAS
     prazos = {p['id']: p['data'] for p in caso['prazos']}
     faltando = ', '.join(s['nome'] for s in caso['documentos_status']
                          if s['obrigatorio'] and s['situacao'] not in ('NA PASTA', 'JA ENTREGOU'))

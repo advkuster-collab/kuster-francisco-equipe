@@ -54,6 +54,19 @@ O que falta para destravar está em **`docs/ONBOARDING.md`** - é a lista curta 
   (aprovados por ele para envio automático). Respondeu -> para tudo -> LIGAR. A reativação
   (`COMERCIAL/reativacao.py`) monta o plano pela IA; o plano ainda espera `aprovar` da vendedora.
 
+## Quem está usando esta máquina (pedido do Dr. Álvaro, 16/12/2026)
+- O sistema roda em várias máquinas. **Comando dado por uma pessoa sai no nome dela, nunca no do Dr. Álvaro
+  por padrão.** O dono da máquina está em `config/.env` -> `ADVBOX_USER_RESPONSAVEL` (ID ou nome);
+  `config.equipe.remetente_maquina()` devolve o ID dele.
+- Tarefa no ADVBOX pedida na conversa: `from` = `remetente_maquina()`. Se o `.env` estiver vazio e a máquina
+  não for a do Dr. Álvaro (ou houver dúvida), **perguntar quem está usando** antes de criar; não assumir.
+  Rascunho, assinatura de mensagem e peça: no nome de quem pediu (peça trabalhista continua só da Dra. Bruna).
+- Exceção: as rotinas automáticas que o próprio Dr. Álvaro definiu com remetente dele (depósitos, e-mails de
+  caso, vigia, inadimplência) continuam no nome dele.
+- Máquina nova ou com o nome errado: `python deploy/configurar_usuario.py` (grava o `.env` e o autor do Git).
+  Gmail/Agenda/Drive usados pelo Claude saem pela conta logada no Claude Code (`/status`): cada pessoa
+  deve estar logada na própria conta.
+
 ## Mapa: etapa do escritório -> módulo
 | Etapa | Módulo | Comandos |
 |---|---|---|
