@@ -6,7 +6,8 @@
 > Equipe (24/11/2026): sócios Dr. Álvaro (diretor dos produtos digitais) e Dra. Rita Aquino (financeiro;
 > imobiliário/sucessório). Digital caminhoneiro: Dra. Bruna Busarello (responsável técnica do operacional),
 > Ana Ketlen (assistente da Bruna), Dra. Ana Karolina (vendedora, remota), Bernardo de Andrade (tráfego e CRM).
-> Fernanda Hammer (assistente do Dr. Álvaro), Gabrielli (secretaria), Gabriel Duarte Hillesheim (TI).
+> Fernanda Hammer (assistente do Dr. Álvaro), Gabrielli (secretaria). (Gabriel Duarte Hillesheim não é da K&F: só sócio do Dr. Álvaro na AGB.)
+> A Dra. Ana Karolina usa só o GrapeCRM e uma pasta do Drive compartilhada: sem ADVBOX, sem este sistema.
 > Parceiras não celetistas: Fernanda Rúbia, Bianka Meurer, Daniela França, Tânia Pretti, Kelly Hilleshein.
 > Ferramentas do escritório: ADVBOX, Asaas, ZapSign, GrapeCRM (funil + WhatsApp), Meta Ads, Google Drive.
 > **WhatsApp só pelo GrapeCRM** (decisão do Dr. Álvaro, 16/11/2026): a D-API foi abandonada.
@@ -58,14 +59,16 @@ O que falta para destravar está em **`docs/ONBOARDING.md`** - é a lista curta 
 - O sistema roda em várias máquinas. **Comando dado por uma pessoa sai no nome dela, nunca no do Dr. Álvaro
   por padrão.** O dono da máquina está em `config/.env` -> `ADVBOX_USER_RESPONSAVEL` (ID ou nome);
   `config.equipe.remetente_maquina()` devolve o ID dele.
-- Tarefa no ADVBOX pedida na conversa: `from` = `remetente_maquina()`. Se o `.env` estiver vazio e a máquina
-  não for a do Dr. Álvaro (ou houver dúvida), **perguntar quem está usando** antes de criar; não assumir.
+- Tarefa no ADVBOX pedida na conversa: `from` = `remetente_maquina()`.
+- **Máquina sem dono configurado** (`ADVBOX_USER_RESPONSAVEL` vazio no `config/.env`; a do Dr. Álvaro já
+  está com 148502): na primeira conversa, antes de criar qualquer coisa, **perguntar o nome de quem está
+  usando**, rodar `python deploy/configurar_usuario.py --pessoa "<nome>"` e conferir com `--checar`.
+  Nunca assumir o Dr. Álvaro. Se a pessoa não tiver usuário no ADVBOX, avisar e não criar tarefa.
   Rascunho, assinatura de mensagem e peça: no nome de quem pediu (peça trabalhista continua só da Dra. Bruna).
 - Exceção: as rotinas automáticas que o próprio Dr. Álvaro definiu com remetente dele (depósitos, e-mails de
   caso, vigia, inadimplência) continuam no nome dele.
-- Máquina nova ou com o nome errado: `python deploy/configurar_usuario.py` (grava o `.env` e o autor do Git).
-  Gmail/Agenda/Drive usados pelo Claude saem pela conta logada no Claude Code (`/status`): cada pessoa
-  deve estar logada na própria conta.
+- Gmail/Agenda/Drive usados pelo Claude saem pela conta logada no Claude Code (`/status`): se a máquina de
+  outra pessoa estiver na conta do Dr. Álvaro, avisar a pessoa para fazer `/logout` e `/login` com a dela.
 
 ## Mapa: etapa do escritório -> módulo
 | Etapa | Módulo | Comandos |

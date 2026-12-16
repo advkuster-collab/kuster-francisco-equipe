@@ -24,8 +24,6 @@ CARGOS = {
     # Fernanda Hammer: assistente juridica, closer do produto de quitacao de financiamento
     # imobiliario (recebe as reunioes que a IA agenda - ver config/imobiliario.py)
     'CLOSER_IMOBILIARIO': {'nome': 'Fernanda Hammer', 'advbox_id': '201314'},
-    # Gabriel Duarte Hillesheim: CRM proprio / TI (nao e usuario do ADVBOX, em principio)
-    'TI':           {'nome': 'Gabriel Duarte Hillesheim', 'advbox_id': ''},
 }
 
 # Quem aparece como remetente das tarefas criadas pelas ROTINAS AUTOMATICAS (campo "from" do ADVBOX)

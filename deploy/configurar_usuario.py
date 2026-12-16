@@ -7,9 +7,10 @@ Este script grava, so nesta maquina (nada vai para o GitHub):
   - git config user.name / user.email deste repositorio            (autor das versoes salvas)
 E lembra o que nao da para mudar por aqui: a conta em que o Claude Code esta logado.
 
-Uso (uma vez em cada computador, pela propria pessoa ou pelo TI):
-  python deploy/configurar_usuario.py            pergunta quem e e grava
-  python deploy/configurar_usuario.py --checar   so mostra como esta, nao muda nada
+Uso (uma vez em cada computador; o Claude da maquina faz sozinho, ver CLAUDE.md):
+  python deploy/configurar_usuario.py                      pergunta quem e e grava
+  python deploy/configurar_usuario.py --pessoa "Bruna"     grava sem perguntar (nome ou ID do ADVBOX)
+  python deploy/configurar_usuario.py --checar             so mostra como esta, nao muda nada
 """
 import os
 import re
@@ -22,6 +23,7 @@ sys.path.insert(0, os.path.join(RAIZ, 'NUCLEO'))
 sys.path.insert(0, os.path.join(RAIZ, 'INTEGRACOES'))
 ENV = os.path.join(RAIZ, 'config', '.env')
 EMAIL_PADRAO = 'advkusterfrancisco@gmail.com'
+SO_ADVBOX = False
 
 
 def _git(*args):
@@ -86,18 +88,23 @@ def mostrar():
     print('  usados pelo Claude saem pela conta conectada nessa conta do claude.ai.')
 
 
-def configurar():
+def configurar(pessoa=None, email=None):
     mostrar()
     pessoas = _pessoas()
-    print('\nQuem usa este computador?')
-    for i, (uid, nome) in enumerate(pessoas, 1):
-        print(f'  {i:2}. {nome}  (ADVBOX {uid})')
-    resp = input('Numero da lista (ou nome; Enter cancela): ').strip()
+    if pessoa is None:
+        print('\nQuem usa este computador?')
+        for i, (uid, nome) in enumerate(pessoas, 1):
+            print(f'  {i:2}. {nome}  (ADVBOX {uid})')
+        resp = input('Numero da lista (ou nome; Enter cancela): ').strip()
+    else:
+        resp = pessoa.strip()
     if not resp:
         print('Nada alterado.')
         return 1
-    if resp.isdigit() and 1 <= int(resp) <= len(pessoas):
+    if pessoa is None and resp.isdigit() and 1 <= int(resp) <= len(pessoas):
         uid, nome = pessoas[int(resp) - 1]
+    elif resp.isdigit() and resp in dict(pessoas):
+        uid, nome = resp, dict(pessoas)[resp]
     else:
         import unicodedata
 
@@ -105,14 +112,17 @@ def configurar():
             return ''.join(c for c in unicodedata.normalize('NFD', s.upper()) if not unicodedata.combining(c))
         achados = [(u, n) for u, n in pessoas if _n(resp) in _n(n)]
         if len(achados) != 1:
-            print('Nao achei uma pessoa so com esse nome. Nada alterado.')
+            print('Nao achei uma pessoa so com esse nome' + (': ' + ', '.join(n for _, n in achados) if achados else
+                  ' no ADVBOX') + '. Nada alterado.')
             return 1
         uid, nome = achados[0]
-    email = input(f'E-mail para o Git (Enter = {EMAIL_PADRAO}): ').strip() or EMAIL_PADRAO
+    if email is None:
+        email = (input(f'E-mail para o Git (Enter = {EMAIL_PADRAO}): ').strip() if pessoa is None else '') or EMAIL_PADRAO
 
     _gravar_env(uid)
-    _git('config', 'user.name', nome)
-    _git('config', 'user.email', email)
+    if not SO_ADVBOX:
+        _git('config', 'user.name', nome)
+        _git('config', 'user.email', email)
     print(f'\nOK. Comandos dados neste computador saem em nome de {nome}.')
     print('Falta so conferir, no Claude Code (/status), se ele esta logado na conta desta pessoa.')
     print('Se estiver na conta do Dr. Alvaro: /logout e /login com a conta dela.')
@@ -120,4 +130,14 @@ def configurar():
 
 
 if __name__ == '__main__':
-    sys.exit(mostrar() if '--checar' in sys.argv else configurar())
+    import argparse
+    ap = argparse.ArgumentParser(description='Quem usa este computador')
+    ap.add_argument('--checar', action='store_true', help='so mostra, nao muda nada')
+    ap.add_argument('--pessoa', help='nome ou ID do ADVBOX (grava sem perguntar)')
+    ap.add_argument('--email', help='e-mail do autor no Git (padrao: o do escritorio)')
+    ap.add_argument('--so-advbox', action='store_true', help='grava so o .env, sem mexer no Git')
+    a = ap.parse_args()
+    if a.checar:
+        sys.exit(mostrar())
+    SO_ADVBOX = a.so_advbox
+    sys.exit(configurar(a.pessoa, a.email))
