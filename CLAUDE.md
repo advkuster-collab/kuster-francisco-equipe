@@ -82,6 +82,8 @@ O que falta para destravar está em **`docs/ONBOARDING.md`** - é a lista curta 
 - Se pedirem algo assim: explicar que precisa da aprovação do Dr. Álvaro e registrar o pedido com
   `python deploy/pedir_alteracao.py "<o que a pessoa quer>"` -> tarefa para ele no processo interno do
   ADVBOX (card 7690463), em nome de quem pediu. Não fazer "só um teste" nem deixar pronto sem enviar.
+  A tarefa já traz a frase de aprovação. Quando o Dr. Álvaro mandar "Aprovo o pedido de alteração de
+  <nome> de <data>: ...", fazer a alteração (na máquina dele) e, ao terminar, dizer a ele o que avisar à pessoa.
 - Trava no Git: `deploy/hooks/pre-push` recusa o envio de quem não pode. Nunca contornar (`--no-verify`).
 
 ## Mapa: etapa do escritório -> módulo

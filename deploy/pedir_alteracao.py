@@ -45,7 +45,13 @@ def main():
         nomes.update({str(u['id']): u.get('name', '') for u in usuarios_advbox()})
     except Exception:
         pass
-    texto = f'{PREFIXO}. Pedido de {nomes.get(quem, quem)}: {pedido}'
+    nome = nomes.get(quem, quem)
+    primeiro = (nome.split() or [nome])[0].capitalize()
+    hoje = date.today().strftime('%d/%m')
+    texto = (f'{PREFIXO}. Pedido de {nome}: {pedido} | '
+             f'PARA APROVAR: no Claude Code da sua máquina, mande esta mensagem: '
+             f'"Aprovo o pedido de alteração de {primeiro} de {hoje}: {pedido}. Pode fazer." | '
+             f'PARA RECUSAR: conclua esta tarefa e avise {primeiro}.')
     alvaro = equipe.CARGOS['TITULAR']['advbox_id']
     card = getattr(equipe, 'PROCESSO_INTERNO_DEPOSITOS', '')   # processo interno do Dr. Alvaro
     print(f'Tarefa para o Dr. Alvaro (card {card}):\n  "{texto}"')
