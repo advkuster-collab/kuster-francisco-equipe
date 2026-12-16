@@ -72,6 +72,18 @@ O que falta para destravar está em **`docs/ONBOARDING.md`** - é a lista curta 
   trocar de conta. Por isso a conta logada (e o e-mail dela) **não diz quem está digitando**: quem diz é o
   `ADVBOX_USER_RESPONSAVEL` da máquina. Gmail/Agenda/Drive saem pela conta dele, e isso está certo.
 
+## Quem pode alterar o sistema (Dr. Álvaro, 16/12/2026)
+- **Só o Dr. Álvaro (148502) e o Bernardo (152289)** - `config.equipe.pode_alterar_sistema()`.
+- Nas demais máquinas (Fernanda Hammer, Dra. Rita, Dra. Bruna, Ana Ketlen; máquina sem dono = também), o
+  Claude faz o trabalho do dia a dia (peças, análises, tarefas no ADVBOX, rascunhos, leitura) e **NÃO**:
+  altera código ou configuração deste repositório, faz commit/push, mexe na VPS (SSH, Hostinger, systemd),
+  cria/altera rotina agendada (Agendador do Windows, cron, `/schedule`, `/loop`) nem liga/desliga automação
+  do Grape. Atualizar a máquina (`git pull`) e rodar `configurar_usuario.py` pode.
+- Se pedirem algo assim: explicar que precisa da aprovação do Dr. Álvaro e registrar o pedido com
+  `python deploy/pedir_alteracao.py "<o que a pessoa quer>"` -> tarefa para ele no processo interno do
+  ADVBOX (card 7690463), em nome de quem pediu. Não fazer "só um teste" nem deixar pronto sem enviar.
+- Trava no Git: `deploy/hooks/pre-push` recusa o envio de quem não pode. Nunca contornar (`--no-verify`).
+
 ## Mapa: etapa do escritório -> módulo
 | Etapa | Módulo | Comandos |
 |---|---|---|

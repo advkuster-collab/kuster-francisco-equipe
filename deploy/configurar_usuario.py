@@ -120,6 +120,7 @@ def configurar(pessoa=None, email=None):
         email = (input(f'E-mail para o Git (Enter = {EMAIL_PADRAO}): ').strip() if pessoa is None else '') or EMAIL_PADRAO
 
     _gravar_env(uid)
+    _git('config', 'core.hooksPath', 'deploy/hooks')   # trava de envio: so Dr. Alvaro e Bernardo
     if not SO_ADVBOX:
         _git('config', 'user.name', nome)
         _git('config', 'user.email', email)

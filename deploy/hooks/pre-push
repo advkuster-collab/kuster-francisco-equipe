@@ -1,0 +1,15 @@
+#!/bin/sh
+# Trava de envio ao GitHub (regra do Dr. Alvaro, 16/12/2026): so o Dr. Alvaro e o Bernardo alteram o
+# sistema. Os demais registram o pedido: python deploy/pedir_alteracao.py "..."
+# Ativada por deploy/configurar_usuario.py (git config core.hooksPath deploy/hooks).
+cd "$(git rev-parse --show-toplevel)" || exit 1
+PY=python
+[ -x ".venv/Scripts/python.exe" ] && PY=".venv/Scripts/python.exe"
+if "$PY" -c "import sys; sys.path[:0]=['.','NUCLEO','INTEGRACOES']; import ambiente; from config.equipe import pode_alterar_sistema as p; sys.exit(0 if p() else 1)" >/dev/null 2>&1; then
+  exit 0
+fi
+echo ""
+echo "ENVIO BLOQUEADO: so o Dr. Alvaro e o Bernardo alteram o sistema no GitHub."
+echo "Para pedir a alteracao: python deploy/pedir_alteracao.py \"o que precisa\""
+echo ""
+exit 1

@@ -62,6 +62,26 @@ def remetente_maquina():
     raise ValueError(f'ADVBOX_USER_RESPONSAVEL="{valor}" no config/.env: {motivo}. '
                      'Usar o ID - rodar: python deploy/configurar_usuario.py')
 
+
+# Quem pode ALTERAR O SISTEMA (codigo, GitHub, VPS, rotinas agendadas) sem pedir aprovacao
+# (Dr. Alvaro, 16/12/2026): ele e o Bernardo. Os demais pedem por deploy/pedir_alteracao.py.
+PODEM_ALTERAR_SISTEMA = {
+    '148502': 'Álvaro Küster',
+    '152289': 'Bernardo de Andrade',
+}
+
+
+def pode_alterar_sistema():
+    """True so se o dono DESTA maquina (config/.env, preenchido) estiver em PODEM_ALTERAR_SISTEMA.
+    Maquina sem dono configurado = nao pode."""
+    import os
+    if not (os.getenv('ADVBOX_USER_RESPONSAVEL') or '').strip():
+        return False
+    try:
+        return remetente_maquina() in PODEM_ALTERAR_SISTEMA
+    except ValueError:
+        return False
+
 # Tarefas que a contratacao abre no ADVBOX (so com --criar-tarefas).
 # 'tipo' e o nome (ou parte) do tipo de tarefa cadastrado no ADVBOX do escritorio.
 TAREFAS_CONTRATACAO = [
