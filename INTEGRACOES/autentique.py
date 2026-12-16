@@ -3,7 +3,8 @@ Autentique - assinatura eletronica (API GraphQL v2, https://docs.autentique.com.
 
 No config/.env:
 
-    AUTENTIQUE_TOKEN=...              painel.autentique.com.br/perfil/api
+    AUTENTIQUE_TOKEN=...              painel.autentique.com.br/perfil/api (conta principal)
+    AUTENTIQUE_TOKEN_KF=...           segunda conta: usada quando a principal fica sem saldo no mes
     AUTENTIQUE_SANDBOX=1              documentos de teste (nao consomem credito); 0 em producao
     AUTENTIQUE_WEBHOOK_SEGREDO=...    segredo do webhook cadastrado no painel de desenvolvedor
     AUTENTIQUE_PASTA_GESTANTE=...     id da pasta "PROC - GESTANTES" (ver `pastas` abaixo)
@@ -17,6 +18,7 @@ Uso:
 
 Teste rapido:
     python INTEGRACOES/autentique.py pastas
+    python INTEGRACOES/autentique.py saldo          documentos restantes em cada conta
     python INTEGRACOES/autentique.py documento <id>
 """
 import hashlib
@@ -29,11 +31,30 @@ import requests
 
 BASE = 'https://api.autentique.com.br/v2/graphql'
 TIMEOUT = 60
+# tamanho do carimbo de assinatura do Autentique na pagina (medido em PDF assinado, 01/12/2026)
+CARIMBO_LARGURA_PCT = 26.4
+CARIMBO_ALTURA_PT = 53
+
+
+# Contas na ordem de uso (pedido do Dr. Alvaro, 09/12/2026): a principal (advkuster@) e a da KF
+# (advkusterfrancisco@). Se a principal fica sem documentos no mes (plano Free), cria na seguinte.
+CONTAS = (('principal', 'AUTENTIQUE_TOKEN'), ('kf', 'AUTENTIQUE_TOKEN_KF'))
+_CONTA_DO_DOC = {}   # doc_id -> token da conta onde ele esta (cache da busca)
+
+
+def _tokens():
+    """[(conta, token)] configurados, na ordem de uso."""
+    out = []
+    for conta, var in CONTAS:
+        t = (os.getenv(var) or '').strip()
+        if t and 'AQUI' not in t.upper():
+            out.append((conta, t))
+    return out
 
 
 def _token():
-    t = (os.getenv('AUTENTIQUE_TOKEN') or '').strip()
-    return '' if not t or 'AQUI' in t.upper() else t
+    t = _tokens()
+    return t[0][1] if t else ''
 
 
 def configurado():
@@ -44,8 +65,13 @@ def sandbox():
     return (os.getenv('AUTENTIQUE_SANDBOX') or '1').strip() not in ('0', 'false', 'False', '')
 
 
-def _gql(query, variables=None, arquivo=None):
-    token = _token()
+def _sem_saldo(erro):
+    m = str(erro).lower()
+    return 'unavailable_credits' in m or 'credit' in m or 'limit' in m
+
+
+def _gql(query, variables=None, arquivo=None, token=None):
+    token = token or _token()
     if not token:
         raise RuntimeError('Autentique nao configurado (AUTENTIQUE_TOKEN no config/.env)')
     headers = {'Authorization': f'Bearer {token}'}
@@ -82,6 +108,43 @@ mutation Criar($document: DocumentInput!, $signers: [SignerInput!]!, $file: Uplo
 }"""
 
 
+def _pasta_na_conta(pasta_id, token_origem, token_destino):
+    """Mesma pasta (pelo nome) na outra conta; '' se nao existir la."""
+    if not pasta_id:
+        return ''
+    try:
+        nome = next((p['name'] for p in pastas(token=token_origem) if p['id'] == pasta_id), '')
+        if not nome:
+            return ''
+        return next((p['id'] for p in pastas(token=token_destino)
+                     if p['name'].strip().lower() == nome.strip().lower()), '')
+    except RuntimeError:
+        return ''
+
+
+def _criar(variaveis, pdf):
+    """createDocument na primeira conta com saldo. Devolve (dados, conta)."""
+    contas = _tokens()
+    if not contas:
+        raise RuntimeError('Autentique nao configurado (AUTENTIQUE_TOKEN no config/.env)')
+    erro = None
+    for i, (conta, tok) in enumerate(contas):
+        v = dict(variaveis)
+        if i > 0 and v.get('folder_id'):
+            v['folder_id'] = _pasta_na_conta(v['folder_id'], contas[0][1], tok)
+            if not v['folder_id']:
+                v.pop('folder_id')
+        try:
+            d = _gql(CRIAR, v, arquivo=pdf, token=tok)['createDocument']
+            _CONTA_DO_DOC[d['id']] = tok
+            return d, conta
+        except RuntimeError as e:
+            if not _sem_saldo(e):
+                raise
+            erro = e
+    raise RuntimeError(f'Autentique: todas as contas sem saldo ({erro})')
+
+
 def posicao_assinatura(pdf, signatario):
     """
     Posicao da assinatura no campo certo: a linha "____" logo acima do nome do signatario
@@ -113,9 +176,12 @@ def posicao_assinatura(pdf, signatario):
             mesma = [r for r in linhas if abs(r.y1 - linha.y1) < 2]
             x0, x1 = min(r.x0 for r in mesma), max(r.x1 for r in mesma)
             w, h = pagina.rect.width, pagina.rect.height
-            # centro da linha; um pouco acima dela, para a rubrica ficar sobre o traco
-            return {'x': f'{(x0 + x1) / 2 / w * 100:.2f}', 'y': f'{(linha.y0 - 12) / h * 100:.2f}',
-                    'z': n + 1, 'element': 'SIGNATURE'}
+            # x/y do Autentique = canto SUPERIOR ESQUERDO do carimbo (~26,4% da largura e ~53 pt de
+            # altura). Centraliza o carimbo na linha e o deixa inteiro ACIMA dela, para nao cobrir o
+            # nome do signatario (que fica logo abaixo do traco). Conferido em 01/12/2026.
+            x = (x0 + x1) / 2 / w * 100 - CARIMBO_LARGURA_PCT / 2
+            y = (linha.y0 - CARIMBO_ALTURA_PT - 3) / h * 100
+            return {'x': f'{max(x, 0):.2f}', 'y': f'{max(y, 0):.2f}', 'z': n + 1, 'element': 'SIGNATURE'}
     return None
 
 
@@ -143,12 +209,12 @@ def criar_documento(nome, pdf, signatario, telefone='', pasta_id='', mensagem=''
     variaveis = {'document': documento, 'signers': [signer], 'sandbox': sandbox()}
     if pasta_id:
         variaveis['folder_id'] = pasta_id
-    d = _gql(CRIAR, variaveis, arquivo=pdf)['createDocument']
+    d, conta = _criar(variaveis, pdf)
     assinatura = next((s for s in d.get('signatures') or [] if (s.get('action') or {}).get('name') == 'SIGN'),
                       (d.get('signatures') or [{}])[0])
     return {'id': d['id'], 'nome': d.get('name'), 'public_id': assinatura.get('public_id'),
             'link': (assinatura.get('link') or {}).get('short_link') or '', 'sandbox': variaveis['sandbox'],
-            'posicao': posicao}
+            'posicao': posicao, 'conta': conta}
 
 
 def criar_documento_varios(nome, pdf, signatarios, pasta_id=''):
@@ -168,14 +234,14 @@ def criar_documento_varios(nome, pdf, signatarios, pasta_id=''):
     variaveis = {'document': documento, 'signers': signers, 'sandbox': sandbox()}
     if pasta_id:
         variaveis['folder_id'] = pasta_id
-    d = _gql(CRIAR, variaveis, arquivo=pdf)['createDocument']
+    d, conta = _criar(variaveis, pdf)
     links = {}
     for s in d.get('signatures') or []:
         nome_s = s.get('name')
         if (s.get('action') or {}).get('name') == 'SIGN':
             links[nome_s] = (s.get('link') or {}).get('short_link') or ''
     return {'id': d['id'], 'nome': d.get('name'), 'sandbox': variaveis['sandbox'], 'links': links,
-            'posicoes': {n: p for n, p in signatarios}}
+            'posicoes': {n: p for n, p in signatarios}, 'conta': conta}
 
 
 BUSCAR = """
@@ -188,8 +254,29 @@ query Doc($id: UUID!) {
 }"""
 
 
+def _buscar_com_token(doc_id):
+    """(documento, token) procurando nas contas; ({}, '') se nao achar em nenhuma."""
+    contas = [t for _, t in _tokens()]
+    tok = _CONTA_DO_DOC.get(doc_id)
+    if tok in contas:
+        contas.remove(tok); contas.insert(0, tok)
+    erro = None
+    for tok in contas:
+        try:
+            doc = _gql(BUSCAR, {'id': doc_id}, token=tok).get('document') or {}
+        except RuntimeError as e:
+            erro = e
+            continue
+        if doc:
+            _CONTA_DO_DOC[doc_id] = tok
+            return doc, tok
+    if erro and len(contas) == 1:
+        raise erro
+    return {}, ''
+
+
 def buscar_documento(doc_id):
-    return _gql(BUSCAR, {'id': doc_id}).get('document') or {}
+    return _buscar_com_token(doc_id)[0]
 
 
 def situacao(doc_id):
@@ -207,10 +294,11 @@ def situacao(doc_id):
 
 def baixar_assinado(doc_id, destino):
     """Salva o PDF assinado em `destino`. Devolve o caminho ou ''."""
-    url = ((buscar_documento(doc_id).get('files') or {}).get('signed') or '')
+    doc, tok = _buscar_com_token(doc_id)
+    url = ((doc.get('files') or {}).get('signed') or '')
     if not url:
         return ''
-    r = requests.get(url, timeout=120, headers={'Authorization': f'Bearer {_token()}'})
+    r = requests.get(url, timeout=120, headers={'Authorization': f'Bearer {tok}'})
     if not r.ok or not r.content:
         return ''
     os.makedirs(os.path.dirname(destino), exist_ok=True)
@@ -219,9 +307,21 @@ def baixar_assinado(doc_id, destino):
     return destino
 
 
-def pastas():
-    d = _gql('query { folders(limit: 60, page: 1) { data { id name } } }')
+def pastas(token=None):
+    d = _gql('query { folders(limit: 60, page: 1) { data { id name } } }', token=token)
     return (d.get('folders') or {}).get('data') or []
+
+
+def saldo():
+    """{conta: documentos restantes no ciclo e fim do ciclo} de cada conta configurada."""
+    out = {}
+    for conta, tok in _tokens():
+        try:
+            s = (_gql('query { me { subscription { name documents ends_at } } }', token=tok).get('me') or {}).get('subscription') or {}
+            out[conta] = s
+        except RuntimeError as e:
+            out[conta] = {'erro': str(e)}
+    return out
 
 
 # ------------------------------------------------------------------ webhook
@@ -256,6 +356,8 @@ if __name__ == '__main__':
     if comando == 'pastas':
         for p in pastas():
             print(f"{p['id']}  {p['name']}")
+    elif comando == 'saldo':
+        print(json.dumps(saldo(), ensure_ascii=False, indent=2))
     elif comando == 'documento' and len(sys.argv) > 2:
         print(json.dumps(situacao(sys.argv[2]), ensure_ascii=False, indent=2))
     else:

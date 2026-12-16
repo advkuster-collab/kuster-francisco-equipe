@@ -36,10 +36,15 @@ def _gravar(itens):
         json.dump(itens, f, ensure_ascii=False, indent=2)
 
 
-def registrar(doc_id, destino, nome, cliente, card=None):
+def registrar(doc_id, destino, nome, cliente, card=None, tarefa_extra=None):
+    """tarefa_extra: {'tipo': id do tipo de tarefa ADVBOX, 'texto': '...'} - tarefa a mais para o
+    Dr. Alvaro no card, criada so quando o documento for ASSINADO (ex.: conferir e protocolar)."""
     itens = [i for i in _ler() if i['doc_id'] != doc_id]
-    itens.append({'doc_id': doc_id, 'nome': nome, 'cliente': cliente, 'destino': destino,
-                  'card': card, 'situacao': 'PENDENTE', 'registrado_em': datetime.now().isoformat(timespec='seconds')})
+    item = {'doc_id': doc_id, 'nome': nome, 'cliente': cliente, 'destino': destino,
+            'card': card, 'situacao': 'PENDENTE', 'registrado_em': datetime.now().isoformat(timespec='seconds')}
+    if tarefa_extra:
+        item['tarefa_extra'] = tarefa_extra
+    itens.append(item)
     _gravar(itens)
     print(f'   OK  registrado: {nome} ({cliente})')
 
@@ -97,6 +102,10 @@ def verificar(criar_tarefas=False):
             import advbox_integration as advbox
             advbox.criar_publicacao(item['card'], TAREFA_INFORMACAO, [ALVARO], texto,
                                     from_id=str(ALVARO), start_date=datetime.now().strftime('%Y-%m-%d'))
+            extra = item.get('tarefa_extra')
+            if extra and situacao == 'ASSINADO':
+                advbox.criar_publicacao(item['card'], extra['tipo'], [ALVARO], extra['texto'].replace(chr(92), '/'),
+                                        from_id=str(ALVARO), start_date=datetime.now().strftime('%Y-%m-%d'))
         else:
             print('   (sem card do ADVBOX registrado: aviso so neste log)')
         item.update(situacao=situacao, avisado_em=datetime.now().isoformat(timespec='seconds'), pdf_assinado=salvo)
