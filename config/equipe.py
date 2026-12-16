@@ -50,6 +50,11 @@ SO_ADVBOX_COM_NUMERO_PROCESSO = True
 # Preencher com o ID do processo (campo lawsuit do ADVBOX). Vazio = essas tarefas nao sao criadas.
 PROCESSO_INTERNO_RITA = ''
 
+# Card interno do ADVBOX para o e-mail de deposito judicial cujo processo nao esta no ADVBOX
+# (CONTROLADORIA/depositos_judiciais.py): a tarefa vai para o Dr. Alvaro nesse card.
+# Vazio = so aviso no log da rotina.
+PROCESSO_INTERNO_DEPOSITOS = '7690463'   # Processo Interno S/N do Dr. Alvaro (cliente Alvaro Kuster)
+
 # Viagem da Rita (pedido do Dr. Alvaro, 23/10/2026): tarefa que cai nesse intervalo vai para ela
 # a partir do dia seguinte ao fim da viagem. Vale ate 08/11/2026; depois, apagar este bloco.
 VIAGEM_RITA = ('2026-11-02', '2026-11-08')

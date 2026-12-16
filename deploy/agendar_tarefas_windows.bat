@@ -65,6 +65,22 @@ if "%MODO%"=="remover" (
 call :tarefa "Comercial - conferencia da manha"             WEEKLY   "MON,TUE,WED,THU,FRI" 08:00  comercial_painel                 "COMERCIAL\main.py painel"
 REM Reativacao de lead (COMERCIAL\main.py reativacao varrer/rotina) roda na VPS (deploy\systemd\kuster-reativacao-*).
 REM NAO agendar aqui tambem: as mensagens sairiam em dobro.
+REM seg a sex 10h (pedido do Dr. Alvaro, 10/12/2026): e-mail de deposito judicial (Gmail pelo conector do
+REM Claude Code) vira tarefa importante ao responsavel do card no ADVBOX. So nesta maquina, nada na VPS.
+REM Olha 5 dias (cobre fim de semana e dia com o PC desligado); tarefa repetida nao e criada.
+REM PC desligado as 10h: roda assim que ligar (StartWhenAvailable, ajustado logo abaixo).
+call :tarefa "Controladoria - depositos judiciais"        WEEKLY   "MON,TUE,WED,THU,FRI" 10:00  controladoria_depositos          "CONTROLADORIA\main.py depositos --criar-tarefas --dias 5"
+if "%MODO%"=="criar" powershell -NoProfile -Command "$s=New-ScheduledTaskSettingsSet -StartWhenAvailable; Set-ScheduledTask -TaskPath '\Küster\' -TaskName 'Controladoria - depositos judiciais' -Settings $s | Out-Null"
+REM seg a sex 10h e 15h (pedido do Dr. Alvaro, 16/12/2026): e-mail de conversa sobre processo (acordo, pericia,
+REM advogado da outra parte...) vira tarefa ao responsavel do card. Fora: intimacao/prazo de tribunal e deposito.
+call :tarefa "Controladoria - emails processo 10h"        WEEKLY   "MON,TUE,WED,THU,FRI" 10:15  controladoria_emails             "CONTROLADORIA\main.py emails --criar-tarefas --dias 5"
+call :tarefa "Controladoria - emails processo 15h"        WEEKLY   "MON,TUE,WED,THU,FRI" 15:00  controladoria_emails             "CONTROLADORIA\main.py emails --criar-tarefas --dias 5"
+if "%MODO%"=="criar" powershell -NoProfile -Command "$s=New-ScheduledTaskSettingsSet -StartWhenAvailable; foreach($h in '10h','15h'){ Set-ScheduledTask -TaskPath '\Küster\' -TaskName ('Controladoria - emails processo '+$h) -Settings $s | Out-Null }"
+REM seg a sex 8h e 14h (pedido do Dr. Alvaro, 10/12/2026): vigia de atos constritivos nos processos listados em
+REM SAIDA\controladoria\vigia\processos.json (SYNC pelo Claude Code) -> tarefa ao Dr. Alvaro no card. So nesta maquina.
+call :tarefa "Controladoria - vigia constricao 08h"       WEEKLY   "MON,TUE,WED,THU,FRI" 08:00  controladoria_vigia              "CONTROLADORIA\main.py vigia --criar-tarefas"
+call :tarefa "Controladoria - vigia constricao 14h"       WEEKLY   "MON,TUE,WED,THU,FRI" 14:00  controladoria_vigia              "CONTROLADORIA\main.py vigia --criar-tarefas"
+if "%MODO%"=="criar" powershell -NoProfile -Command "$s=New-ScheduledTaskSettingsSet -StartWhenAvailable; foreach($h in '08h','14h'){ Set-ScheduledTask -TaskPath '\Küster\' -TaskName ('Controladoria - vigia constricao '+$h) -Settings $s | Out-Null }"
 call :tarefa "Controladoria - relatorio clientes dia 01"  MONTHLY  "1"                   08:00  controladoria_relatorio_clientes "CONTROLADORIA\main.py relatorio-clientes --dias 15"
 call :tarefa "Controladoria - relatorio clientes dia 16"  MONTHLY  "16"                  08:00  controladoria_relatorio_clientes "CONTROLADORIA\main.py relatorio-clientes --dias 15"
 call :tarefa "Financeiro - cobranca honorarios"           WEEKLY   "MON,TUE,WED,THU,FRI" 10:00  financeiro_cobranca              "FINANCEIRO\main.py cobranca --enviar"

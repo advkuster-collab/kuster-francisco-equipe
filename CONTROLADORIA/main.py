@@ -80,8 +80,29 @@ def main():
     f.add_argument('--atualizar-advbox', action='store_true', help='grava a data de encerramento no ADVBOX')
     f.add_argument('--sim', action='store_true', help='confirma sem perguntar (uso consciente)')
 
+    d = sub.add_parser('depositos', help='e-mail de deposito judicial -> tarefa importante ao responsavel do card')
+    d.add_argument('--dias', type=int, default=3)
+    d.add_argument('--criar-tarefas', action='store_true', help='cria as tarefas no ADVBOX')
+
+    em = sub.add_parser('emails', help='e-mail de conversa sobre processo (acordo, pericia...) -> tarefa ao responsavel do card')
+    em.add_argument('--dias', type=int, default=3)
+    em.add_argument('--criar-tarefas', action='store_true', help='cria as tarefas no ADVBOX')
+
+    v = sub.add_parser('vigia', help='atos constritivos nos processos vigiados (SYNC) -> tarefa ao Dr. Alvaro')
+    v.add_argument('--criar-tarefas', action='store_true', help='cria as tarefas no ADVBOX')
+    v.add_argument('--desde', help='1a rodada: analisa o que e novo desde AAAA-MM-DD')
+
     args = ap.parse_args()
-    if args.cmd == 'varredura':
+    if args.cmd == 'vigia':
+        import vigia_constricao
+        sys.exit(vigia_constricao.executar(args.criar_tarefas, args.desde))
+    if args.cmd == 'emails':
+        import emails_processo
+        sys.exit(emails_processo.executar(args.criar_tarefas, args.dias))
+    if args.cmd == 'depositos':
+        import depositos_judiciais
+        sys.exit(depositos_judiciais.executar(args.criar_tarefas, args.dias))
+    elif args.cmd == 'varredura':
         import varredura
         varredura.executar(args.dias, args.criar_tarefas, args.exemplo, args.ia, args.ia_max)
     elif args.cmd == 'avisos-cliente':
