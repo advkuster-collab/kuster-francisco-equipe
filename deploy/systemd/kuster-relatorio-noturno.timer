@@ -1,0 +1,9 @@
+[Unit]
+Description=Kuster - Relatorio da IA de pre-atendimento todo dia as 8h30 (Brasilia)
+
+[Timer]
+OnCalendar=*-*-* 08:30:00 America/Sao_Paulo
+Persistent=true
+
+[Install]
+WantedBy=timers.target
