@@ -68,7 +68,7 @@ O que falta para destravar está em **`docs/ONBOARDING.md`** - é a lista curta 
 - Exceção: as rotinas automáticas que o próprio Dr. Álvaro definiu com remetente dele (depósitos, e-mails de
   caso, vigia, inadimplência) continuam no nome dele.
 - **Conta do Claude: a do Dr. Álvaro em todas as máquinas, de propósito** (16/12/2026). Fernanda Hammer,
-  Dra. Rita, Dra. Bruna e Bernardo trabalham como extensão dele, cada um na sua função: não pedir para
+  Dra. Rita, Dra. Bruna, Ana Ketlen e Bernardo trabalham como extensão dele, cada um na sua função: não pedir para
   trocar de conta. Por isso a conta logada (e o e-mail dela) **não diz quem está digitando**: quem diz é o
   `ADVBOX_USER_RESPONSAVEL` da máquina. Gmail/Agenda/Drive saem pela conta dele, e isso está certo.
 
