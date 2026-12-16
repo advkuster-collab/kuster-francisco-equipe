@@ -37,6 +37,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sys
 import unicodedata
 
@@ -96,6 +97,11 @@ def _acao(action, data, enviar=False):
     if not enviar:
         return {'simulado': True, 'action': action, 'data': data}
     token = _exigir_token()
+    if action in MUDAM_O_CARD and data.get('ticket_id'):
+        quem = equipe_atendendo(data['ticket_id'])
+        if quem:
+            _auditar(action, data, f'BLOQUEADO: {quem}')
+            return {'bloqueado': True, 'motivo': quem, 'action': action, 'data': data}
     _auditar(action, data)
     try:
         r = requests.post(f'{_base()}/api/v1/n8n/webhook/{token}', json={'action': action, 'data': data},
@@ -107,8 +113,38 @@ def _acao(action, data, enviar=False):
 
 _LEITURAS = {'get_ticket_info', 'find_contact', 'get_contact_info'}
 
+# TRAVA (26/11/2026). A automacao mudando status/atribuicao/coluna de card que a equipe esta atendendo desfazia o
+# aceite da atendente e o card voltava a Aguardando (vigia de 24/11; pre-atendimento no card do follow-up, 25/11).
+# Toda acao abaixo passa por aqui: card com a equipe nas ultimas JANELA_EQUIPE_H horas -> nao executa.
+MUDAM_O_CARD = {'update_ticket', 'assign_ticket', 'move_kanban', 'set_ticket_priority', 'set_ticket_queue',
+                'close_ticket', 'reopen_ticket'}
+JANELA_EQUIPE_H = 12
+_ACEITE_HUMANO = re.compile(r'\[INFO\]\s*(?!Sistema\b)(.+?)\s+alterou o status de \w+ para Atendendo')
+_ASSINADA = re.compile(r'^\*([^*\n]+?)\s*:\*')
 
-def _auditar(action, data):
+
+def equipe_atendendo(ticket_id):
+    """Nome de quem da equipe aceitou o card ou escreveu nele (mensagem assinada) nas ultimas JANELA_EQUIPE_H h;
+    '' se ninguem. Os horarios do Grape vem em horario de Brasilia (marcados com Z). Sem conseguir ler a conversa,
+    trava por seguranca."""
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    try:
+        ms = _lista(_get(f'tickets/{ticket_id}/messages', limit=60))
+    except RuntimeError as e:
+        return f'nao deu para ler a conversa ({e})'
+    limite = (datetime.now(ZoneInfo('America/Sao_Paulo')) - timedelta(hours=JANELA_EQUIPE_H)).strftime('%Y-%m-%dT%H:%M:%S')
+    for m in sorted(ms, key=lambda m: m.get('created_at') or '', reverse=True):
+        if (m.get('created_at') or '')[:19] < limite:
+            break
+        corpo = m.get('body') or ''
+        achou = _ACEITE_HUMANO.search(corpo) or (m.get('is_from_me') and _ASSINADA.match(corpo))
+        if achou:
+            return f"{achou.group(1).strip()} em {m['created_at'][11:16]}"
+    return ''
+
+
+def _auditar(action, data, nota=''):
     """Registro de toda acao que grava no CRM (logs/grape_acoes.log): para cruzar com o que muda no Grape
     sem registro (ex.: card que volta sozinho para Aguardando, 25/11/2026). Falha aqui nunca trava o envio."""
     if action in _LEITURAS:
@@ -121,7 +157,8 @@ def _auditar(action, data):
         alvo = data.get('ticket_id') or data.get('phone') or data.get('contact_id') or ''
         extra = {k: v for k, v in data.items() if k in ('status', 'user_id', 'column_id', 'kanban_column_id', 'tag_id')}
         with open(os.path.join(pasta, 'grape_acoes.log'), 'a', encoding='utf-8') as f:
-            f.write(f"{datetime.now():%d/%m %H:%M:%S} {action} {alvo} {json.dumps(extra, ensure_ascii=False)} [{quem}]\n")
+            f.write(f"{datetime.now():%d/%m %H:%M:%S} {action} {alvo} {json.dumps(extra, ensure_ascii=False)} "
+                    f"{nota + ' ' if nota else ''}[{quem}]\n")
     except Exception:
         pass
 

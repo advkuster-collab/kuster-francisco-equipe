@@ -1,8 +1,10 @@
 """
 Pre-atendimento do caminhoneiro pela IA - TERCEIRA EXCECAO a regra de ouro (Dr. Alvaro, 16/11/2026).
 
-O lead novo do anuncio cai em LIGAR no GrapeCRM. A IA (assistente virtual da equipe da Dra. Bruna)
-faz o primeiro contato e as perguntas de filtro do POP 002 pelo WhatsApp do proprio ticket.
+O lead novo do anuncio cai em LIGAR no GrapeCRM. A IA (assistente da equipe da Dra. Bruna) RESPONDE quem
+escreveu e faz as perguntas de filtro do POP 002 pelo WhatsApp do proprio ticket.
+A IA NUNCA INICIA CONVERSA (Dr. Alvaro, 11/12/2026, depois de 3 suspensoes do numero): quem so preencheu o
+site e nao escreveu fica com a equipe; a IA so entra quando chega mensagem do lead. Sem lembrete automatico.
 O CARD FICA EM LIGAR o tempo todo. Terminou:
   - no perfil          -> card atribuido a vendedora + nota interna com o resumo; ela liga
   - fora do perfil     -> nota "FORA DO PERFIL" (mais de 2 anos, sem caso) - card continua em LIGAR
@@ -49,11 +51,13 @@ QUALIFICANDO, PASSADO, FORA, EQUIPE, HUMANO, PAUSADO, PAROU, SEM_WHATSAPP, PERDI
 PROPRIO, OUTRA_FILA, NAO_LEAD = 'PROPRIO ESCRITORIO', 'FORA DA FILA COMERCIAL', 'NAO E LEAD DA CAMPANHA'
 MIGRADO = 'CARD ANTIGO - CONVERSA NO NUMERO SEM O 9'
 DO_DIA = 'CHEGOU FORA DO HORARIO DA IA - EQUIPE ATENDE'   # Dr. Alvaro, 23/11/2026
+VEIO_DO_FOLLOWUP = 'VOLTOU DO FOLLOW-UP - EQUIPE ATENDE'  # 25/11/2026: IA nao toca
+SO_FORMULARIO = 'SO PREENCHEU O SITE - EQUIPE DECIDE'     # 11/12/2026: a IA nao inicia conversa
 # fechamento pela IA (Dr. Alvaro, 23/11/2026)
 ASSINOU, ASSINATURA_EQUIPE = 'ASSINOU - AG DOCS', 'ASSINATURA PENDENTE - COM A VENDEDORA'
 OFERTA, DADOS, CONFERIR, ASSINATURA = 'OFERTA', 'DADOS', 'CONFERIR', 'ASSINATURA'   # lead['fase']
 FINAIS = (PASSADO, FORA, EQUIPE, HUMANO, PAUSADO, PAROU, SEM_WHATSAPP, PERDIDO, LIGACAO, PROPRIO, OUTRA_FILA,
-          NAO_LEAD, MIGRADO, DO_DIA, ASSINOU, ASSINATURA_EQUIPE)
+          NAO_LEAD, MIGRADO, DO_DIA, VEIO_DO_FOLLOWUP, ASSINOU, ASSINATURA_EQUIPE, SO_FORMULARIO)
 _FORCAR_FECHAMENTO = {'sim': False}       # `simular --fechamento`: testa o fluxo antes da aprovacao dos textos
 
 
@@ -63,6 +67,12 @@ def eh_telefone_de_teste(lead):
     lista = {''.join(c for c in x if c.isdigit())[-8:] for x in os.getenv('FECHAMENTO_TESTE_TELEFONES', '').split(',')}
     fone = ''.join(c for c in str(lead.get('telefone') or '') if c.isdigit())[-8:]
     return bool(fone) and fone in (lista - {''})
+
+
+def liberado_a_qualquer_hora(lead):
+    """Numero de teste ou card liberado pelo Dr. Alvaro (config LIBERADOS_A_QUALQUER_HORA): a IA atende fora
+    do horario dela (seg a sex de dia)."""
+    return eh_telefone_de_teste(lead) or lead.get('ticket_id') in getattr(C, 'LIBERADOS_A_QUALQUER_HORA', set())
 
 
 def fechamento_ativo():
@@ -94,7 +104,8 @@ def fila_permitida(ticket, grape_mod=None):
     return any(_norm(f) in nome for f in FILAS_DA_IA)
 
 
-REGEX_CAMPANHA = r'simula[cç][aã]o feita no site|fiz a simula[cç][aã]o|minha jornada:'
+REGEX_CAMPANHA = (r'simula[cç][aã]o feita no site|fiz a simula[cç][aã]o|minha jornada:'
+                  r'|resgatar (a )?minha consulta gratuita')
 
 
 def eh_lead_da_campanha(ticket, grape_mod):
@@ -850,7 +861,7 @@ def _aceitar(lead, enviar):
         return
     import grape
     try:
-        grape.atualizar_ticket(lead['ticket_id'], status='open', enviar=True)
+        abrir_se_aguardando(lead['ticket_id'], grape)
         lead['aceito'] = True
     except RuntimeError as e:
         print(f"      não deu para passar a Atendendo: {e}")
@@ -860,6 +871,15 @@ def _aceitar(lead, enviar):
         grape.mover_card(lead['ticket_id'], col, enviar=True)
     except RuntimeError as e:
         print(f"      não deu para mover para {C.COLUNA_ENTRADA}: {e}")
+
+
+def abrir_se_aguardando(tid, grape_mod):
+    """Passa a Atendendo SO se o card estiver em Aguardando agora (consulta na hora). Card ja aberto esta com
+    alguem da equipe: mandar 'open' pela API desfaz o aceite dela e o card volta a Aguardando (25-26/11/2026)."""
+    info = (grape_mod.buscar_ticket(tid) or {}).get('result') or {}
+    if info.get('status') != 'pending':
+        return {'pulado': f"status {info.get('status')}"}
+    return grape_mod.atualizar_ticket(tid, status='open', enviar=True)
 
 
 _COL_LIGAR = {}
@@ -1008,7 +1028,7 @@ def _finalizar(lead, acao, r, motivo, urgente, enviar, grape_mod):
     if acao != 'FORA_DO_PERFIL':
         urgente_card = urgente or acao in ('DESCONTO', 'ASSINATURA_PENDENTE')
         _no_crm(enviar, lambda: grape_mod.atribuir(tid, C.VENDEDORA, enviar=True), f'atribuir a {C.VENDEDORA}')
-        _no_crm(enviar, lambda: grape_mod.atualizar_ticket(tid, status='open', enviar=True), 'Atendendo')
+        _no_crm(enviar, lambda: abrir_se_aguardando(tid, grape_mod), 'Atendendo (só se estiver em Aguardando)')
         _no_crm(enviar, lambda: grape_mod.definir_prioridade(tid, 'urgent' if urgente_card else 'high', enviar=True),
                 'prioridade ' + ('urgente' if urgente_card else 'alta'))
     if acao == 'ASSINATURA_PENDENTE':
@@ -1060,15 +1080,13 @@ def _atender(lead, enviar, grape_mod, ia_fn=None, ticket=None):
     do_lead = [m for m in msgs if m['quem'] == 'lead']
     falas_ia = [m for m in msgs if m['quem'] == 'ia']
     if not do_lead:
-        if _LIMITE.get('pausa'):
-            return                                 # WhatsApp limitou a consulta de numeros: espera (ver rodar)
-        if not lead.get('textos_ia'):
-            print(f"   {lead['nome']}: primeiro contato (preencheu o formulário e não chamou).")
-            _falar(lead, [C.TEXTOS['abertura_formulario'].format(saudacao=_saudacao(lead), assistente=C.ASSISTENTE)],
-                   enviar)
-            if lead.get('sem_whatsapp'):
-                _sem_whatsapp(lead, enviar, grape_mod)
+        # Dr. Alvaro (11/12/2026): a IA NUNCA inicia conversa. Card do site sem mensagem do lead fica com a equipe
+        # (nota "Simulação feita no site" no card); a IA so entra quando o lead escrever.
+        if not lead.get('so_formulario'):
+            lead['so_formulario'] = _iso(agora)
+            print(f"   {lead['nome']}: só preencheu o site e não escreveu -> IA não chama (espera o lead).")
         return
+    lead['lead_escreveu'] = True
     ultima_lead = _dt(do_lead[-1]['quando'])
     ultima_ia = max([_dt(m['quando']) for m in falas_ia] + ([_dt(lead['ultima_ia'])] if lead.get('ultima_ia') else []),
                     default=None)
@@ -1080,7 +1098,7 @@ def _atender(lead, enviar, grape_mod, ia_fn=None, ticket=None):
             lead['status'] = PAROU
             _no_crm(enviar, lambda: grape_mod.nota_interna(
                 lead['ticket_id'], f"PRÉ-ATENDIMENTO (IA): lead parou de responder -> {C.COLUNA_SEM_RESPOSTA} "
-                f"(o follow-up continua tentando contato). Ficha: "
+                f"(sem follow-up automático: a equipe decide se chama). Ficha: "
                 f"{json.dumps(lead.get('ficha') or {}, ensure_ascii=False)}", enviar=True), 'nota: parou de responder')
             try:
                 col = grape_mod.coluna(C.COLUNA_SEM_RESPOSTA)
@@ -1088,7 +1106,7 @@ def _atender(lead, enviar, grape_mod, ia_fn=None, ticket=None):
                         f'mover para {C.COLUNA_SEM_RESPOSTA}')
             except RuntimeError as e:
                 print(f"      coluna {C.COLUNA_SEM_RESPOSTA} não achada: {e}")
-            print(f"   {lead['nome']}: parou de responder -> {C.COLUNA_SEM_RESPOSTA} (follow-up).")
+            print(f"   {lead['nome']}: parou de responder -> {C.COLUNA_SEM_RESPOSTA} (sem follow-up automático).")
         return
     if do_lead[-1]['id'] == lead.get('sombra_respondida'):
         return                                     # modo sombra: ja simulou esta resposta
@@ -1268,7 +1286,7 @@ def conferir_assinaturas(reg, agora, enviar, grape_mod):
             print(f"   {lead['nome']}: assinou, mas o PDF não baixou ({type(e).__name__}: {e})")
             salvo = ''
         doc['assinado_pdf'] = salvo
-        if lead.get('status') == QUALIFICANDO and (horario_da_ia(agora) or eh_telefone_de_teste(lead)):
+        if lead.get('status') == QUALIFICANDO and (horario_da_ia(agora) or liberado_a_qualquer_hora(lead)):
             _falar(lead, [C.TEXTOS_FECHAMENTO['assinou'].format(saudacao=_saudacao(lead))], enviar)
         _no_crm(enviar, lambda: grape_mod.nota_interna(
             tid, 'PRÉ-ATENDIMENTO (IA): ASSINOU a procuração + CH. Card em ' + C.COLUNA_ASSINOU
@@ -1281,7 +1299,7 @@ def conferir_assinaturas(reg, agora, enviar, grape_mod):
         except RuntimeError as e:
             print(f"      coluna {C.COLUNA_ASSINOU} não achada: {e}")
         _no_crm(enviar, lambda: grape_mod.atribuir(tid, C.VENDEDORA, enviar=True), f'atribuir a {C.VENDEDORA}')
-        _no_crm(enviar, lambda: grape_mod.atualizar_ticket(tid, status='open', enviar=True), 'Atendendo')
+        _no_crm(enviar, lambda: abrir_se_aguardando(tid, grape_mod), 'Atendendo (só se estiver em Aguardando)')
         _no_crm(enviar, lambda: grape_mod.tirar_tag(tid, C.TAG_ASSINATURA, enviar=True), 'tirar etiqueta de assinatura')
         lead['status'], lead['finalizado_em'] = ASSINOU, _iso(agora)
         print(f"   {lead['nome']}: ASSINOU -> {C.COLUNA_ASSINOU}.")
@@ -1387,8 +1405,20 @@ def rodar(enviar=False):
                 if t.get('kanban_column_id') in (None, '')}
     novos = [t for t in list(em_ligar.values()) + list(recentes.values())
              if (_dt(t.get('created_at')) and _dt(t['created_at']) > inicio) or t['id'] in reg['leads']]
+    do_followup = None
     for t in novos:
         if t['id'] not in reg['leads']:
+            if do_followup is None:
+                import followup
+                do_followup = followup.tickets_conhecidos()
+            if t['id'] in do_followup:
+                # 25/11/2026: card que o follow-up devolveu a LIGAR (o lead respondeu) e da vendedora, nao lead novo.
+                # Antes entrava como novo e, fora do horario da IA, era "passado" (nota, atribuir, Atendendo,
+                # prioridade) no meio do atendimento dela.
+                reg['leads'][t['id']] = {'ticket_id': t['id'], 'nome': (t.get('contact_name') or '').strip(),
+                                         'telefone': t.get('contact_phone'), 'status': VEIO_DO_FOLLOWUP,
+                                         'visto_em': _iso(agora)}
+                continue
             # Dr. Alvaro (23/11/2026): so entra o lead que CHEGOU no horario da IA; o do dia e da equipe
             chegou = _dt(t.get('created_at')) or agora
             reg['leads'][t['id']] = {'ticket_id': t['id'], 'nome': (t.get('contact_name') or '').strip(),
@@ -1403,10 +1433,17 @@ def rodar(enviar=False):
     if not horario_da_ia(agora):
         # 8h de dia util: a IA para e a conversa em andamento vai para a vendedora
         for lead in ativos:
-            if eh_telefone_de_teste(lead):
-                continue                           # numero de teste do Dr. Alvaro: testa a qualquer hora
+            if liberado_a_qualquer_hora(lead):
+                continue                           # numero de teste ou card liberado pelo Dr. Alvaro
             if not lead.get('textos_ia') and (lead.get('incluido_pela_equipe') or lead.get('retomado_em')):
                 continue                           # equipe ligou a IA de dia e ela nem comecou: espera as 20h
+            if not lead.get('textos_ia') and not lead.get('lead_escreveu'):
+                # 11/12/2026: so preencheu o site e nao escreveu. Nada no card (a nota do site ja esta la):
+                # a vendedora decide se chama. Sem nota, atribuicao ou prioridade da IA.
+                lead['status'] = SO_FORMULARIO
+                lead['finalizado_em'] = _iso(agora)
+                _gravar(reg)
+                continue
             retomado = _dt(lead.get('retomado_em'))
             if retomado and not horario_da_ia(retomado):
                 continue                           # etiqueta IA ATIVA posta de dia: espera as 20h (sem nota repetida)
@@ -1420,7 +1457,7 @@ def rodar(enviar=False):
             _finalizar(lead, 'PASSAR_EQUIPE', r, 'fim do horário da IA (8h)', lead.get('urgente', False), enviar, grape)
             print(f"   {lead['nome']}: 8h -> IA parou, card para {C.VENDEDORA}.")
             _gravar(reg)
-        ativos = [l for l in ativos if eh_telefone_de_teste(l) and l['status'] == QUALIFICANDO]
+        ativos = [l for l in ativos if liberado_a_qualquer_hora(l) and l['status'] == QUALIFICANDO]
         if not ativos:
             _sincronizar_etiquetas(reg, {**em_ligar, **recentes}, enviar, grape)
             _gravar(reg)

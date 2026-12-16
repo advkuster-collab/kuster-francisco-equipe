@@ -717,6 +717,11 @@ def aprovar(alvo, por, ciente_prazo=False):
 def rotina(enviar=False):
     import grape
     import whatsapp as wa
+    from config import pre_atendimento as CP
+    if enviar and getattr(CP, 'SO_RESPONDE_QUEM_ESCREVEU', True):
+        print('Travado: reativação automática proibida desde 11/12/2026 (a IA não inicia conversa; '
+              'config/pre_atendimento.py -> SO_RESPONDE_QUEM_ESCREVEU).')
+        return
     reg = _ler()
     ativos = [l for l in reg['leads'].values() if l['status'] == APROVADO]
     if not ativos:

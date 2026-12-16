@@ -59,6 +59,14 @@ def tickets_com_mensagem():
     return ids
 
 
+def tickets_conhecidos():
+    """Todo card que ja passou pelo follow-up (inclusive o card antigo de quem foi unificado)."""
+    ids = set()
+    for k, lead in _ler(True).get('leads', {}).items():
+        ids.update(x for x in (k, lead.get('ticket_id'), lead.get('ticket_original')) if x)
+    return ids
+
+
 def _gravar(reg, enviar):
     os.makedirs(DIR, exist_ok=True)
     tmp = _arquivo(enviar) + '.tmp'
@@ -472,6 +480,10 @@ def pendencias(silencioso=False):
     import grape
     import whatsapp as wa
     travas, avisos = [], []
+    from config import pre_atendimento as CP
+    if getattr(CP, 'SO_RESPONDE_QUEM_ESCREVEU', True):
+        travas.append('Follow-up automático proibido desde 11/12/2026 (Dr. Álvaro, 3 suspensões do número): '
+                      'config/pre_atendimento.py -> SO_RESPONDE_QUEM_ESCREVEU')
     if not C.TEXTOS_CONFIRMADOS:
         travas.append('Textos do banco: config/followup.py -> TEXTOS_CONFIRMADOS')
     if not grape.configurado():

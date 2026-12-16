@@ -39,7 +39,7 @@ COLUNA_ENTRADA = 'LIGAR'
 # existe no Grape: enquanto nao existir, o card fica em LIGAR com nota "FORA DO PERFIL".
 COLUNA_FORA_DO_PERFIL = 'Relacionamento'
 # Dr. Alvaro (16/11/2026): lead que parou de responder no meio do pre-atendimento NAO fica parado:
-# o card vai para esta coluna e o follow-up do POP 004 continua tentando contato.
+# o card vai para esta coluna. Desde 11/12/2026 nao ha follow-up automatico: a equipe decide se chama.
 COLUNA_SEM_RESPOSTA = 'Follow-up 1'
 
 # Regra do Dr. Alvaro (16/11/2026): lead que e ESCRITORIO DE ADVOCACIA vai para Perdidos e nao recebe
@@ -57,15 +57,22 @@ REGEX_ESCRITORIO_ADVOCACIA = r'advog|advocacia|sociedade de advogados|escrit[oó
 NUMEROS_DO_ESCRITORIO = ['96049024', '88612281', '35335141']   # Campanha, Operacional, fixo
 REGEX_PROPRIO_ESCRITORIO = r'k[uü]ster\s*(e|&)\s*francisco|\bk\s*&\s*f\b'   # so o nome do escritorio (Kuster e sobrenome comum)
 
+# ------------------------------------------------------------------ A IA SO RESPONDE (Dr. Alvaro, 11/12/2026)
+# O numero da Campanha foi restringido/suspenso 3 vezes (19/11, 01/12 e 08/12). O WhatsApp pede "so envie
+# mensagens para pessoas que entraram em contato com voce primeiro" (faq.whatsapp.com/361005896189245).
+# Regra nova:
+#   1. A IA responde quem MANDOU mensagem (inclusive o texto pronto do botao do site: "fiz a simulacao",
+#      "minha jornada:", "resgatar minha consulta gratuita"), no horario dela (noite e fim de semana).
+#   2. A IA NUNCA inicia conversa. Card criado pelo site, nota "Simulacao feita no site" ou card em Aguardando
+#      nao disparam nada: o gatilho e so "o lead enviou uma mensagem".
+#   3. Quem so preencheu o site fica no card com a nota para a vendedora, que decide e liga/chama a mao.
+#   4. Nada de follow-up, segunda mensagem ou lembrete automatico para quem nao respondeu: o follow-up do
+#      POP 004 e a reativacao ficam travados no codigo enquanto isto for True.
+SO_RESPONDE_QUEM_ESCREVEU = True
+
 # Textos fixos (nao saem da IA). [CONFERIR] com o Dr. Alvaro antes de ligar.
+# (a 1a mensagem para quem so preencheu o formulario, 'abertura_formulario', saiu em 11/12/2026: a IA nao abre conversa)
 TEXTOS = {
-    # 1a mensagem para quem preencheu o formulario e NAO chamou no WhatsApp (estava em Aguardando)
-    # {saudacao} = ", seu Joao" ou vazio (quando o nome do WhatsApp nao parece nome de pessoa)
-    # Dr. Alvaro (16/11/2026): sempre abrir a porta para a ligacao ("ou prefere falar por ligacao?")
-    'abertura_formulario': (
-        'Olá{saudacao}! Aqui é a {assistente}. Vi que você fez a simulação sobre os direitos do '
-        'motorista. Posso te fazer umas perguntas rápidas para a Dra. Bruna analisar o seu caso, '
-        'ou prefere falar por ligação?'),
     # quando a qualificacao termina e o lead esta no perfil
     # Dr. Alvaro (16/11/2026): nunca dizer o nome de quem liga; sempre "a gente liga" / "podemos ligar".
     'passou_para_vendedora': (
@@ -97,7 +104,7 @@ TEXTOS = {
 # Os textos abaixo saem do codigo, nunca da IA. Enquanto 'confirmado' for False, a IA NAO fecha: o lead
 # qualificado vai para a vendedora como antes.
 FECHAMENTO = {
-    'confirmado': False,       # [CONFERIR] Dr. Alvaro aprovar os textos e mudar para True
+    'confirmado': True,        # aprovado pelo Dr. Alvaro em 30/11/2026
 }
 HONORARIOS = {
     'percentual': 30,
@@ -162,13 +169,13 @@ TEXTOS_FECHAMENTO = {
     'desconto': (
         'Entendi{saudacao}. Vou passar o seu pedido ao responsável da equipe e te dou retorno.'),
 }
-# Lembretes de assinatura: so no horario da IA (20h-7h59 em dia util; sab/dom/feriado o dia todo) e nunca
-# entre 22h30 e 7h. (horas depois do link, texto). Lead respondeu -> a conversa segue com a IA, sem lembrete.
-LEMBRETES_ASSINATURA = [
-    (1, 'Conseguiu abrir o link{saudacao}? Se tiver qualquer dificuldade para assinar, me fala que eu te ajudo.'),
-    (12, 'Oi{saudacao}! O link da procuração continua aqui em cima. Leva 1 minutinho para assinar pelo celular. '
-         'Ficou alguma dúvida?'),
-]
+# Lembretes de assinatura: DESLIGADOS em 11/12/2026 (regra "a IA so responde": nenhum lembrete automatico a quem
+# nao respondeu). Sem lembrete, link sem assinatura e sem resposta em HORAS_SEM_RESPOSTA (ou as 8h de dia util)
+# vai para a vendedora com a etiqueta ASSINATURA PENDENTE. Os textos antigos, se um dia voltarem:
+#   (1, 'Conseguiu abrir o link{saudacao}? Se tiver qualquer dificuldade para assinar, me fala que eu te ajudo.')
+#   (12, 'Oi{saudacao}! O link da procuração continua aqui em cima. Leva 1 minutinho para assinar pelo celular. '
+#        'Ficou alguma dúvida?')
+LEMBRETES_ASSINATURA = []
 LEMBRETE_JANELA = ('07:00', '22:30')
 # As 8h de dia util, link enviado e nao assinado: a vendedora assume. O card recebe esta etiqueta (criar no
 # Grape), nota "ASSINATURA PENDENTE", prioridade urgente e e atribuido a ela. O sistema continua conferindo
@@ -211,6 +218,12 @@ ESPERA_SEGUNDOS = 10
 # (antes: 17/11/2026, primeiro contato 7h-22h30 todos os dias e resposta a qualquer hora)
 NOITE_INICIO, NOITE_FIM = '20:00', '08:00'
 FIM_DE_SEMANA_E_FERIADO = True          # sabado, domingo e feriado: IA o dia todo
+# Cards que o Dr. Alvaro liberou para a IA atender (e fechar) fora do horario dela (ticket_id do Grape).
+# 30/11/2026: Stephanne Tadeu e Altair Lino. Tirar daqui quando o caso terminar.
+LIBERADOS_A_QUALQUER_HORA = {
+    '853ccd2d-2188-4108-a304-a4689326e708',     # Stephanne Tadeu
+    'c050e4b3-a6e9-46e2-9638-653d00d19247',     # Altair Lino
+}
 # Feriados: os fixos de config/reativacao.py FERIADOS_FIXOS + FERIADOS_EXTRAS no config/.env
 # Lead parou de responder no meio da qualificacao: depois disto a IA para e avisa a vendedora
 HORAS_SEM_RESPOSTA = 24
