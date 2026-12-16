@@ -5,7 +5,7 @@ Comando dado na maquina de um advogado tem que sair no nome dele, nao no do Dr. 
 Este script grava, so nesta maquina (nada vai para o GitHub):
   - config/.env  ADVBOX_USER_RESPONSAVEL = ID do ADVBOX da pessoa  (remetente das tarefas)
   - git config user.name / user.email deste repositorio            (autor das versoes salvas)
-E lembra o que nao da para mudar por aqui: a conta em que o Claude Code esta logado.
+A conta do Claude Code e a do Dr. Alvaro em todas as maquinas, de proposito: nao muda aqui.
 
 Uso (uma vez em cada computador; o Claude da maquina faz sozinho, ver CLAUDE.md):
   python deploy/configurar_usuario.py                      pergunta quem e e grava
@@ -84,8 +84,8 @@ def mostrar():
           + (f' = {nome}' if nome and nome != valor else ''))
     print(f"  Git (autor das versoes):        {_git('config', 'user.name') or 'nao configurado'}"
           f" <{_git('config', 'user.email')}>")
-    print('  Claude Code: a conta logada aparece em /status dentro do Claude Code. Gmail, Agenda e Drive')
-    print('  usados pelo Claude saem pela conta conectada nessa conta do claude.ai.')
+    print('  Claude Code: conta do Dr. Alvaro em todas as maquinas, de proposito (a equipe trabalha como')
+    print('  extensao dele). Quem esta digitando e o dono gravado acima, nao a conta.')
 
 
 def configurar(pessoa=None, email=None):
@@ -124,8 +124,6 @@ def configurar(pessoa=None, email=None):
         _git('config', 'user.name', nome)
         _git('config', 'user.email', email)
     print(f'\nOK. Comandos dados neste computador saem em nome de {nome}.')
-    print('Falta so conferir, no Claude Code (/status), se ele esta logado na conta desta pessoa.')
-    print('Se estiver na conta do Dr. Alvaro: /logout e /login com a conta dela.')
     return 0
 
 

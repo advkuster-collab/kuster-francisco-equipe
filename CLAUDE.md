@@ -67,8 +67,10 @@ O que falta para destravar está em **`docs/ONBOARDING.md`** - é a lista curta 
   Rascunho, assinatura de mensagem e peça: no nome de quem pediu (peça trabalhista continua só da Dra. Bruna).
 - Exceção: as rotinas automáticas que o próprio Dr. Álvaro definiu com remetente dele (depósitos, e-mails de
   caso, vigia, inadimplência) continuam no nome dele.
-- Gmail/Agenda/Drive usados pelo Claude saem pela conta logada no Claude Code (`/status`): se a máquina de
-  outra pessoa estiver na conta do Dr. Álvaro, avisar a pessoa para fazer `/logout` e `/login` com a dela.
+- **Conta do Claude: a do Dr. Álvaro em todas as máquinas, de propósito** (16/12/2026). Fernanda Hammer,
+  Dra. Rita, Dra. Bruna e Bernardo trabalham como extensão dele, cada um na sua função: não pedir para
+  trocar de conta. Por isso a conta logada (e o e-mail dela) **não diz quem está digitando**: quem diz é o
+  `ADVBOX_USER_RESPONSAVEL` da máquina. Gmail/Agenda/Drive saem pela conta dele, e isso está certo.
 
 ## Mapa: etapa do escritório -> módulo
 | Etapa | Módulo | Comandos |
