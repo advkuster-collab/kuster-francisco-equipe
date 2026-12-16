@@ -10,6 +10,9 @@ responsavel do card, para o proprio dia, com o texto fixo abaixo.
     config/equipe.py (PROCESSO_INTERNO_DEPOSITOS); sem esse card, so aviso no log
   - nunca cria a mesma tarefa duas vezes: controle por Message-ID + conferencia no proprio
     card (tarefa com o mesmo texto criada a partir do dia do e-mail)
+  - ALVARA TRANSFERIDO PARA A CONTA DA KF (e-mail do SIDEJUD com o CNPJ do escritorio, 16/12/2026):
+    em vez da tarefa generica, gera o recibo do acerto na pasta do caso e cria a tarefa
+    "RECIBO PRONTO, CONFERIR e chamar o cliente" (FINANCEIRO/recibo.py)
 
 Leitura do Gmail, SOMENTE LEITURA (nao marca como lido, nao move, nao apaga):
   - padrao: Claude Code sem tela (`claude -p`) com o conector Gmail do claude.ai, liberado so
@@ -36,6 +39,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import ambiente  # noqa: E402
 
 from config.equipe import CARGOS  # noqa: E402
+
+sys.path.insert(0, os.path.join(ambiente.RAIZ, 'FINANCEIRO'))
+import recibo  # noqa: E402  (alvara na conta da KF -> recibo do acerto)
 
 TEXTO_TAREFA = 'Chegou e-mail sobre pagamento neste caso, conferir'
 TIPO_TAREFA = 'INFORMAÇÃO'
@@ -110,7 +116,7 @@ def emails_pelo_claude(dias):
         except Exception:
             quando = datetime.now().astimezone()
         achados.append({'id': f"gmail:{m['id']}", 'assunto': m.get('assunto', ''), 'data': quando,
-                        'processos': _processos_do_texto(m.get('corpo', ''))})
+                        'processos': _processos_do_texto(m.get('corpo', '')), 'corpo': m.get('corpo', '')})
     return achados
 
 
@@ -131,7 +137,8 @@ def emails_de_deposito(dias):
                 if ok != 'OK':
                     continue
                 msg = email.message_from_bytes(partes[0][1])
-                numeros = _processos_do_texto(_corpo(msg))
+                corpo = _corpo(msg)
+                numeros = _processos_do_texto(corpo)
                 try:
                     quando = parsedate_to_datetime(msg['Date']).astimezone()
                 except Exception:
@@ -141,6 +148,7 @@ def emails_de_deposito(dias):
                     'assunto': _texto_cabecalho(msg['Subject']),
                     'data': quando,
                     'processos': numeros,
+                    'corpo': corpo,
                 })
     return achados
 
@@ -234,6 +242,22 @@ def executar(criar=False, dias=3):
         print(f"\n- {m['data']:%d/%m %H:%M} | {m['assunto']} | processo(s): {', '.join(m['processos']) or 'NAO ACHADO'}")
         feito = True
         alvos = []   # (lawsuit_id, destinatario, texto, rotulo)
+        # Alvara transferido para a conta da KF: recibo pronto + tarefa "RECIBO PRONTO, CONFERIR e chamar
+        # o cliente" (FINANCEIRO/recibo.py) no lugar da tarefa generica. Pedido do Dr. Alvaro, 16/12/2026.
+        sid = recibo.ler_sidejud(m.get('corpo', ''))
+        if sid.get('para_kf'):
+            if not criar:
+                print(f"   geraria o RECIBO de {sid['processo']} (R$ {sid['valor']} na conta da KF)")
+                continue
+            try:
+                ok = recibo.gerar_do_alvara(sid, criar=True)
+            except Exception as e:   # noqa: BLE001 - recibo falhou: cai na tarefa generica abaixo
+                print(f'   RECIBO FALHOU: {e}')
+                ok = None
+            if ok:
+                ctrl[m['id']] = {'data': m['data'].isoformat(), 'processos': m['processos'], 'recibo': ok['docx']}
+                continue
+            print('   recibo nao gerado: segue a tarefa generica de deposito')
         if not m['processos']:
             texto = f"{TEXTO_TAREFA}. E-mail de deposito judicial sem numero de processo ({m['data']:%d/%m/%Y})."
             alvos.append((interno, alvaro, texto, 'sem numero de processo'))

@@ -71,6 +71,11 @@ REM Olha 5 dias (cobre fim de semana e dia com o PC desligado); tarefa repetida 
 REM PC desligado as 10h: roda assim que ligar (StartWhenAvailable, ajustado logo abaixo).
 call :tarefa "Controladoria - depositos judiciais"        WEEKLY   "MON,TUE,WED,THU,FRI" 10:00  controladoria_depositos          "CONTROLADORIA\main.py depositos --criar-tarefas --dias 5"
 if "%MODO%"=="criar" powershell -NoProfile -Command "$s=New-ScheduledTaskSettingsSet -StartWhenAvailable; Set-ScheduledTask -TaskPath '\Küster\' -TaskName 'Controladoria - depositos judiciais' -Settings $s | Out-Null"
+REM seg a sex 11h e 16h (pedido do Dr. Alvaro, 16/12/2026): recibo do acerto assinado na pasta do Drive (escaneado ou
+REM digital) -> tarefa da Rita para lancar os honorarios + card encerrado. So nesta maquina (precisa do Drive G:).
+call :tarefa "Financeiro - recibos assinados 11h"         WEEKLY   "MON,TUE,WED,THU,FRI" 11:00  financeiro_recibos               "FINANCEIRO\main.py recibo acompanhar --criar-tarefas"
+call :tarefa "Financeiro - recibos assinados 16h"         WEEKLY   "MON,TUE,WED,THU,FRI" 16:00  financeiro_recibos               "FINANCEIRO\main.py recibo acompanhar --criar-tarefas"
+if "%MODO%"=="criar" powershell -NoProfile -Command "$s=New-ScheduledTaskSettingsSet -StartWhenAvailable; foreach($h in '11h','16h'){ Set-ScheduledTask -TaskPath '\Küster\' -TaskName ('Financeiro - recibos assinados '+$h) -Settings $s | Out-Null }"
 REM seg a sex 10h e 15h (pedido do Dr. Alvaro, 16/12/2026): e-mail de conversa sobre processo (acordo, pericia,
 REM advogado da outra parte...) vira tarefa ao responsavel do card. Fora: intimacao/prazo de tribunal e deposito.
 call :tarefa "Controladoria - emails processo 10h"        WEEKLY   "MON,TUE,WED,THU,FRI" 10:15  controladoria_emails             "CONTROLADORIA\main.py emails --criar-tarefas --dias 5"

@@ -19,6 +19,12 @@ FINANCEIRO - Küster & Francisco Advocacia
   Contratos novos sem cobranca no Asaas:
     python FINANCEIRO/main.py honorarios-novos
 
+  Recibo do acerto com o cliente (alvara na conta da KF; ver FINANCEIRO/recibo.py):
+    python FINANCEIRO/main.py recibo gerar CNJ --valor 10000,00 --liberacao 01/12/2026 --sucumbencia 1000,00 [--criar-tarefas]
+    python FINANCEIRO/main.py recibo acompanhar [--criar-tarefas]   (recibo assinado na pasta -> Rita + encerra card)
+    python FINANCEIRO/main.py recibo lista
+    O alvara que chega pelo e-mail do SIDEJUD gera o recibo sozinho (rotina de depositos, seg a sex 10h).
+
   Em todos: --exemplo usa dados ficticios (nada e consultado nem enviado);
             --saida PASTA grava os relatorios em outra pasta (padrao: SAIDA/FINANCEIRO/).
 
@@ -42,6 +48,11 @@ except (AttributeError, ValueError):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == 'recibo':   # recibo tem os proprios subcomandos
+        import runpy
+        sys.argv = [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'recibo.py')] + sys.argv[2:]
+        runpy.run_path(sys.argv[0], run_name='__main__')
+        return
     ap = argparse.ArgumentParser(description='Financeiro - Küster & Francisco Advocacia')
     comum = argparse.ArgumentParser(add_help=False)
     comum.add_argument('--exemplo', action='store_true', help='dados ficticios, nada e consultado nem enviado')
