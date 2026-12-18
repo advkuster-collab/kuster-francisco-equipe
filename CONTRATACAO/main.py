@@ -235,6 +235,8 @@ def main():
     r.add_argument('--nome', required=True)
     r.add_argument('--cliente', required=True)
     r.add_argument('--card', type=int)
+    r.add_argument('--sem-assinatura', action='append', metavar='PDF',
+                   help='PDF da procuracao sem assinatura, apagado quando a assinada chegar (pode repetir)')
     args = ap.parse_args()
 
     if args.cmd == 'novo':
@@ -251,7 +253,8 @@ def main():
     elif args.cmd == 'assinaturas':
         assinaturas.verificar(args.criar_tarefas)
     elif args.cmd == 'assinatura-registrar':
-        assinaturas.registrar(args.doc_id, args.destino, args.nome, args.cliente, args.card)
+        assinaturas.registrar(args.doc_id, args.destino, args.nome, args.cliente, args.card,
+                              sem_assinatura=args.sem_assinatura)
 
 
 if __name__ == '__main__':

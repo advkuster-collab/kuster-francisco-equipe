@@ -36,14 +36,18 @@ def _gravar(itens):
         json.dump(itens, f, ensure_ascii=False, indent=2)
 
 
-def registrar(doc_id, destino, nome, cliente, card=None, tarefa_extra=None):
+def registrar(doc_id, destino, nome, cliente, card=None, tarefa_extra=None, sem_assinatura=None):
     """tarefa_extra: {'tipo': id do tipo de tarefa ADVBOX, 'texto': '...'} - tarefa a mais para o
-    Dr. Alvaro no card, criada so quando o documento for ASSINADO (ex.: conferir e protocolar)."""
+    Dr. Alvaro no card, criada so quando o documento for ASSINADO (ex.: conferir e protocolar).
+    sem_assinatura: lista de PDFs NAO assinados da procuracao, apagados quando a assinada chega
+    (pedido do Dr. Alvaro, 18/12/2026). Sem a lista, procura na pasta do destino (_pdfs_sem_assinatura)."""
     itens = [i for i in _ler() if i['doc_id'] != doc_id]
     item = {'doc_id': doc_id, 'nome': nome, 'cliente': cliente, 'destino': destino,
             'card': card, 'situacao': 'PENDENTE', 'registrado_em': datetime.now().isoformat(timespec='seconds')}
     if tarefa_extra:
         item['tarefa_extra'] = tarefa_extra
+    if sem_assinatura:
+        item['sem_assinatura'] = list(sem_assinatura)
     itens.append(item)
     _gravar(itens)
     print(f'   OK  registrado: {nome} ({cliente})')
@@ -76,6 +80,32 @@ def _texto_aviso(item, situacao, quando, salvo):
     return txt.replace(chr(92), '/')   # barra invertida corrompe o texto da tarefa
 
 
+def _e_procuracao(item):
+    return 'procura' in (item.get('nome') or '').lower()
+
+
+def _pdfs_sem_assinatura(item, salvo):
+    """PDFs da procuracao SEM assinatura que podem sair da pasta quando a assinada chega.
+    So para procuracao (pedido do Dr. Alvaro, 18/12/2026). Os registrados em 'sem_assinatura' valem;
+    sem registro, entram os PDFs da pasta do destino com PROCURA no nome e sem ASSINAD.
+    O .docx nunca entra, nem o proprio PDF assinado."""
+    if not _e_procuracao(item) or not salvo or not os.path.isfile(salvo) or os.path.getsize(salvo) == 0:
+        return []
+    salvo_abs = os.path.normcase(os.path.abspath(salvo))
+    candidatos = item.get('sem_assinatura')
+    if not candidatos:
+        # mesmo numero da sequencia do assinado ("001. PROCURACAO - ASSINADA.pdf" -> "001. ..."):
+        # outra procuracao do cliente ainda esperando assinatura nao e apagada
+        pasta, nome_salvo = os.path.split(salvo)
+        prefixo = nome_salvo.split('.')[0] + '.' if nome_salvo.split('.')[0].isdigit() else ''
+        candidatos = [os.path.join(pasta, n) for n in os.listdir(pasta)
+                      if n.lower().endswith('.pdf') and 'procura' in n.lower() and 'assinad' not in n.lower()
+                      and n.startswith(prefixo)]
+    return [c for c in candidatos
+            if c.lower().endswith('.pdf') and os.path.isfile(c)
+            and os.path.normcase(os.path.abspath(c)) != salvo_abs]
+
+
 def verificar(criar_tarefas=False):
     import autentique
     itens = _ler()
@@ -95,9 +125,22 @@ def verificar(criar_tarefas=False):
             salvo = autentique.baixar_assinado(item['doc_id'], item['destino'])
         quando = _quando(doc, 'signed' if situacao == 'ASSINADO' else 'rejected')
         texto = _texto_aviso(item, situacao, quando, salvo)
+        sobras = _pdfs_sem_assinatura(item, salvo) if situacao == 'ASSINADO' else []
         print(f'   {situacao}: {texto}')
         if not criar_tarefas:
+            for c in sobras:
+                print(f'   (simulacao) apagaria o PDF sem assinatura: {c}')
             continue   # simulacao: continua PENDENTE para a rotina de verdade avisar
+        apagados = []
+        for c in sobras:
+            try:
+                os.remove(c)
+                apagados.append(os.path.basename(c))
+                print(f'   apagado o PDF sem assinatura: {c}')
+            except OSError as e:
+                print(f'   ERRO ao apagar {c}: {e}')
+        if apagados:
+            texto += ' Apagado o PDF sem assinatura: ' + ', '.join(apagados) + '.'
         if item.get('card'):
             import advbox_integration as advbox
             advbox.criar_publicacao(item['card'], TAREFA_INFORMACAO, [ALVARO], texto,
